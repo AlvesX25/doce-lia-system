@@ -27,4 +27,4 @@ A Doce Lia só rodava no `runserver`, com SQLite e `DEBUG=True`. Para publicar, 
 - Passo a passo e variáveis: `docs/deploy-e-ambientes.md`.
 
 ## 5. Verificação
-2026-12-14: 94 testes OK no SQLite e 93 no PostgreSQL 17 (Docker; o 94º, do `DJANGO_MEDIA_ROOT` vazio, veio depois); `collectstatic` copia 138 arquivos; `check --deploy` com as variáveis de produção mostra só o W021.
+2026-12-14: 94 testes OK no SQLite e no PostgreSQL 17 (Docker), com Django 5.2.20; `collectstatic` copia 138 arquivos; `check --deploy` com as variáveis de produção mostra só o W021.

@@ -55,7 +55,7 @@ python manage.py collectstatic --noinput
 pip-audit -r requirements.txt
 ```
 
-Testado em 2026-12-14: 94 testes OK no SQLite e 93 no PostgreSQL 17 (Docker; o 94º, do `DJANGO_MEDIA_ROOT` vazio, veio depois), `collectstatic` com 138 arquivos e `check --deploy` com 1 aviso (W021).
+Testado em 2026-12-14: 94 testes OK no SQLite e no PostgreSQL 17 (Docker), com Django 5.2.20, `collectstatic` com 138 arquivos e `check --deploy` com 1 aviso (W021).
 
 ## Pontos de atenção
 

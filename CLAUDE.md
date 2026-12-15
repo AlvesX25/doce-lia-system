@@ -4,7 +4,7 @@ Guia para o Claude Code (e para quem programa) neste repositório.
 
 **Doce Lia** é o sistema de uma loja fictícia de doces artesanais: site com cardápio, encomenda gravada no banco, conta do cliente, área da Dona Lia (só equipe) e admin. Projeto didático da UC3 (Programador Web, Senac): código claro, em português, no padrão de mercado.
 
-Pilha: Python 3.12 a 3.14 · Django 5.2.19 · SQLite (`db.sqlite3`) no computador e PostgreSQL (`psycopg`) no Azure · Pillow · WhiteNoise e gunicorn em produção · CSS próprio sem framework (Design System em `static/css/`) · JavaScript só no toast (`static/js/toast.js`) e nas máscaras dos formulários (`static/js/mascaras.js`).
+Pilha: Python 3.12 a 3.14 · Django 5.2.20 · SQLite (`db.sqlite3`) no computador e PostgreSQL (`psycopg`) no Azure · Pillow · WhiteNoise e gunicorn em produção · CSS próprio sem framework (Design System em `static/css/`) · JavaScript só no toast (`static/js/toast.js`) e nas máscaras dos formulários (`static/js/mascaras.js`).
 
 ## Comandos
 

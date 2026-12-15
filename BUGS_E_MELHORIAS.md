@@ -54,7 +54,7 @@ Gravidade: **Alta** (dado errado ou perda de dado) · **Média** (comportamento 
 | M8 | Filtro por status no painel | `loja/views.py::PainelView` | Dia cheio fica mais fácil ver só o que falta preparar |
 | M9 | Remover código morto | `cardapio/models.py` (comentário `# Create your models here`), `cardapio/templates/cardapio/cardapio.html` (ramo `{% if not produto.disponivel %}` nunca roda: a view já filtra `disponivel=True`) | Menos coisa para o aluno ler sem propósito |
 | ~~M10~~ | ~~`pip-audit` no venv e no checklist~~ | ~~`requirements.txt`~~ | ~~O pacote não estava instalado~~ **RESOLVIDO em 14/12/2026**: instalado no venv e no checklist de `docs/deploy-e-ambientes.md`. Achou 7 CVEs no Django 5.2.19 (corrigidas na 5.2.20): ver M11 |
-| M11 | Atualizar o Django para 5.2.20 | `requirements.txt` | `pip-audit` (14/12/2026): 7 CVEs no 5.2.19, entre elas injeção de SQL nos lookups `range`/`in` com alias e enumeração no changelist do admin |
+| ~~M11~~ | ~~Atualizar o Django para 5.2.20~~ | ~~`requirements.txt`~~ | ~~`pip-audit` (14/12/2026): 7 CVEs no 5.2.19, entre elas injeção de SQL nos lookups `range`/`in` com alias e enumeração no changelist do admin~~ **RESOLVIDO em 14/12/2026**: `Django==5.2.20`; `pip-audit` sem achados, 94 testes OK no SQLite e no PostgreSQL 17 |
 
 ---
 
