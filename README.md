@@ -144,10 +144,12 @@ todas as páginas: {% extends "base.html" %} → partials/_navbar.html + _footer
 doce-lia-sistema/
 ├── manage.py · requirements.txt · rodar_sql.py
 ├── README.md · COMANDOS-DJANGO.md · CLAUDE.md (regras do projeto)
-├── docs/                  ← regras-de-negocio.md e adr/ (decisões)
+├── docs/                  ← regras-de-negocio.md, deploy-e-ambientes.md (computador x Azure) e adr/ (decisões)
 ├── config/
-│   ├── settings.py        ← apps contas, loja e cardapio, AUTH_USER_MODEL, templates, static, media, login, mensagens
-│   └── urls.py            ← admin/, contas/, cardapio/ e o include da loja
+│   ├── settings.py        ← apps contas, loja e cardapio, AUTH_USER_MODEL, templates, static, media, login, mensagens,
+│   │                        banco (SQLite ou PostgreSQL), HTTPS e hosts pelas variáveis de ambiente
+│   ├── urls.py            ← admin/, contas/, cardapio/, media/ (fotos) e o include da loja
+│   └── tests.py           ← configuração de produção: fotos com DEBUG=False e página 500
 ├── contas/
 │   ├── models.py          ← Usuario (AbstractUser + telefone, endereço, zona)
 │   ├── forms.py · views.py · urls.py · mixins.py (SoEquipeMixin) · admin.py · tests.py
@@ -168,7 +170,7 @@ doce-lia-sistema/
 │   ├── admin.py · views.py · urls.py · tests.py
 │   └── templates/loja/    ← inicio, encomenda, encomenda_ok, carrinho, sobre, painel, design_system
 ├── templates/
-│   ├── base.html · 404.html
+│   ├── base.html · 404.html · 500.html (erro do servidor, sem base.html)
 │   ├── partials/_navbar.html · _footer.html · _carrinho_flutuante.html
 │   ├── registration/login.html
 │   └── admin/base_site.html
@@ -178,7 +180,9 @@ doce-lia-sistema/
     └── img/logo.svg · pote.svg · festa.svg · sao_joao.svg
 ```
 
-Não vêm no repositório: a pasta `.venv` e o `.env` (cada um cria os seus no passo 3), o `db.sqlite3` (o `migrate` cria) e a pasta `media/` (as fotos que você cadastrar no admin).
+Não vêm no repositório: a pasta `.venv` e o `.env` (cada um cria os seus no passo 3), o `db.sqlite3` (o `migrate` cria), a pasta `media/` (as fotos que você cadastrar no admin) e a `staticfiles/` (o `collectstatic` cria, só para produção).
+
+O `requirements.txt` também instala `gunicorn`, `psycopg` e `whitenoise`: são usados quando o site vai para o ar (Azure), e não atrapalham o `runserver`. O que muda entre o computador e o Azure está em `docs/deploy-e-ambientes.md`.
 
 ## Onde mora cada coisa
 

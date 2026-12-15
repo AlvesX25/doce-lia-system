@@ -10,3 +10,5 @@ db_backup.sqlite3
 media/
 # Segredos por máquina (modelo versionado: .env.example)
 .env
+# Static juntado pelo collectstatic (gerado de novo a cada deploy)
+staticfiles/

@@ -1,4 +1,4 @@
-Estado: vigente · Atualizado: 2026-12-11 · Verificado contra: 547b807 (com o `.env`/python-dotenv ainda fora do commit)
+Estado: vigente · Atualizado: 2026-12-14 · Verificado contra: 547b807 (com o `.env`/python-dotenv ainda fora do commit)
 
 # Bugs e sugestões de melhoria — Doce Lia
 
@@ -47,13 +47,14 @@ Gravidade: **Alta** (dado errado ou perda de dado) · **Média** (comportamento 
 | M1 | Guardar preço no item (ver B1) e mostrar o histórico de preço | `loja/models.py::ItemEncomenda` | Valor da encomenda fica fiel ao que o cliente viu |
 | M2 | Página "Minhas encomendas" para quem tem conta | nova `ListView` filtrando `request.user.encomendas` (o `related_name` já existe) | Hoje o cliente com conta só vê a encomenda pela confirmação logo após comprar |
 | M3 | Limite de tentativas no login | `contas/views.py::EntrarView` | Com cadastro público, o login fica exposto a tentativa de senha em massa |
-| M4 | Configuração de produção completa | `config/settings.py` | Falta `STATIC_ROOT`, `CSRF_TRUSTED_ORIGINS`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, `SECURE_*`; `python manage.py check --deploy` lista o resto |
+| ~~M4~~ | ~~Configuração de produção completa~~ | ~~`config/settings.py`~~ | ~~Falta `STATIC_ROOT`, `CSRF_TRUSTED_ORIGINS`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, `SECURE_*`~~ **RESOLVIDO em 14/12/2026**: `STATIC_ROOT`, WhiteNoise, PostgreSQL por `DJANGO_DB_*`, HTTPS por `DJANGO_HTTPS`, hosts com `WEBSITE_HOSTNAME`; `check --deploy` só com o W021 (ADR 0009, `docs/deploy-e-ambientes.md`) |
 | M5 | Context processor só consulta o banco quando precisa | `loja/context_processors.py::carrinho` roda em toda página, inclusive no admin | Página do admin faz consulta do carrinho à toa |
 | M6 | Confirmação com menos consultas | `loja/views.py::EncomendaOkView` | `get_queryset` com `prefetch_related("itens__produto")`, como o painel já faz |
 | M7 | Destaques da página inicial escolhidos | `loja/views.py::InicioView` pega os 3 primeiros por categoria e nome | "Saindo do forno" mostra sempre os mesmos 3 por ordem alfabética; um campo `destaque` no `Produto` deixa a Dona Lia escolher |
 | M8 | Filtro por status no painel | `loja/views.py::PainelView` | Dia cheio fica mais fácil ver só o que falta preparar |
 | M9 | Remover código morto | `cardapio/models.py` (comentário `# Create your models here`), `cardapio/templates/cardapio/cardapio.html` (ramo `{% if not produto.disponivel %}` nunca roda: a view já filtra `disponivel=True`) | Menos coisa para o aluno ler sem propósito |
-| M10 | `pip-audit` no venv e no checklist | `requirements.txt` | O `CLAUDE.md` pede conferência de vulnerabilidade, mas o pacote não está instalado |
+| ~~M10~~ | ~~`pip-audit` no venv e no checklist~~ | ~~`requirements.txt`~~ | ~~O pacote não estava instalado~~ **RESOLVIDO em 14/12/2026**: instalado no venv e no checklist de `docs/deploy-e-ambientes.md`. Achou 7 CVEs no Django 5.2.19 (corrigidas na 5.2.20): ver M11 |
+| M11 | Atualizar o Django para 5.2.20 | `requirements.txt` | `pip-audit` (14/12/2026): 7 CVEs no 5.2.19, entre elas injeção de SQL nos lookups `range`/`in` com alias e enumeração no changelist do admin |
 
 ---
 
@@ -70,7 +71,7 @@ Gravidade: **Alta** (dado errado ou perda de dado) · **Média** (comportamento 
 | F7 | Data mínima no campo de data | `loja/forms.py::EncomendaForm` (`attrs={"min": ...}` com a data de amanhã) | O calendário já não oferece dia impossível; o servidor continua conferindo |
 | F8 | Máscara do telefone sem pular o cursor | `static/js/mascaras.js::aplicar` | Corrigir um dígito no meio joga o cursor para o fim |
 | F9 | Painel no celular | `loja/templates/loja/painel.html` | A tabela de 7 colunas não cabe em tela pequena; virar cartões abaixo de 720px, como o resto do DS |
-| F10 | Página de erro 500 com a cara do site | `templates/500.html` (o `404.html` já existe) | Com `DEBUG=False`, erro interno aparece na página crua padrão do Django; o 500 não pode estender `base.html` (o context processor do carrinho pode ser a causa do erro) |
+| ~~F10~~ | ~~Página de erro 500 com a cara do site~~ **RESOLVIDO em 14/12/2026**: `templates/500.html`, sem `base.html`, com teste em `config/tests.py` | `templates/500.html` (o `404.html` já existe) | Com `DEBUG=False`, erro interno aparece na página crua padrão do Django; o 500 não pode estender `base.html` (o context processor do carrinho pode ser a causa do erro) |
 
 ---
 

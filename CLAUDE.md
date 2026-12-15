@@ -4,7 +4,7 @@ Guia para o Claude Code (e para quem programa) neste repositório.
 
 **Doce Lia** é o sistema de uma loja fictícia de doces artesanais: site com cardápio, encomenda gravada no banco, conta do cliente, área da Dona Lia (só equipe) e admin. Projeto didático da UC3 (Programador Web, Senac): código claro, em português, no padrão de mercado.
 
-Pilha: Python 3.12 a 3.14 · Django 5.2.19 · SQLite (`db.sqlite3`) · Pillow · CSS próprio sem framework (Design System em `static/css/`) · JavaScript só no toast (`static/js/toast.js`) e nas máscaras dos formulários (`static/js/mascaras.js`).
+Pilha: Python 3.12 a 3.14 · Django 5.2.19 · SQLite (`db.sqlite3`) no computador e PostgreSQL (`psycopg`) no Azure · Pillow · WhiteNoise e gunicorn em produção · CSS próprio sem framework (Design System em `static/css/`) · JavaScript só no toast (`static/js/toast.js`) e nas máscaras dos formulários (`static/js/mascaras.js`).
 
 ## Comandos
 
@@ -34,14 +34,15 @@ Lista comentada de todos os comandos: `COMANDOS-DJANGO.md`.
 | `COMANDOS-DJANGO.md` | não lembrar o que um comando faz | terminal, venv, pip, manage.py |
 | `BUGS_E_MELHORIAS.md` | antes de corrigir um bug ou escolher a próxima melhoria | bugs conhecidos por gravidade e sugestões de backend e frontend, com arquivo e símbolo |
 | `docs/regras-de-negocio.md` | antes de mexer em encomenda, data, taxa, tamanho ou status | RN01 a RN10, RF10, acesso e conta do cliente, e onde cada regra vive no código |
-| `docs/adr/README.md` | antes de reverter uma decisão que parece estranha | opções em `choices.py`, mensagens por toast, views em classe, máscara e placeholder, imagem antiga apagada, modal com popover sem JavaScript, usuário customizado (`contas.Usuario`), painel só para equipe e confirmação da encomenda protegida |
+| `docs/deploy-e-ambientes.md` | antes de mexer em `settings.py`, variável de ambiente ou publicar no Azure | desenvolvimento x produção, cada variável, peças de produção, conferência antes de publicar |
+| `docs/adr/README.md` | antes de reverter uma decisão que parece estranha | opções em `choices.py`, mensagens por toast, views em classe, máscara e placeholder, imagem antiga apagada, modal com popover sem JavaScript, usuário customizado (`contas.Usuario`), painel só para equipe, confirmação da encomenda protegida e deploy no Azure com PostgreSQL |
 | `.claude/skills/limpar-codigo-morto/` (`/limpar-codigo-morto`) | antes de apagar código, template, CSS ou pacote que parece sem uso | levantamento por script, auditoria pelo agent `auditor-de-codigo-morto`, limpeza por lote aprovado |
 | `/design-system/` (no navegador) | antes de criar ou mudar template ou CSS | cores, fontes, botões, cartões, alertas, toast, botão flutuante e modal, formulário, tabela |
 
 ## Arquitetura
 
 ```
-config/       settings.py (AUTH_USER_MODEL = contas.Usuario) · urls.py (admin/, contas/, cardapio/, o resto vai para a loja)
+config/       settings.py (AUTH_USER_MODEL = contas.Usuario; banco, HTTPS e hosts pelas variáveis de ambiente) · urls.py (admin/, contas/, cardapio/, media/, o resto vai para a loja) · tests.py (media e página 500)
 contas/       Usuario (AbstractUser + telefone, endereço, zona), CadastroForm, CadastroView, EntrarView, SairView
   mixins.py     SoEquipeMixin: página da equipe (is_staff); sem login vai ao login, cliente volta ao início
 loja/         encomenda e páginas da loja
@@ -58,10 +59,10 @@ loja/         encomenda e páginas da loja
   views.py      todas as views da loja, inclusive PainelView e PainelStatusView (área da Dona Lia)
 cardapio/     Produto (models.py), Categoria (choices.py), página e JSON (views.py)
   signals.py    apaga do disco a imagem trocada ou do produto apagado; limpar_imagens_orfas (management/commands) para as antigas
-templates/    base.html, partials/ (_navbar, _footer, _carrinho_flutuante: botão no canto superior e modal), registration/login.html, admin/base_site.html, 404.html
+templates/    base.html, partials/ (_navbar, _footer, _carrinho_flutuante: botão no canto superior e modal), registration/login.html, admin/base_site.html, 404.html, 500.html (sem base.html)
 static/css/   tokens.css (decisões de design) → ds.css (componentes) e toast.css → estilo.css (personalização, carrega por último); admin.css
 static/js/    toast.js · mascaras.js (telefone, cep, cpf, cnpj), os dois carregados no base.html
-docs/         regras-de-negocio.md, adr/
+docs/         regras-de-negocio.md, deploy-e-ambientes.md, adr/
 .claude/      skills/limpar-codigo-morto (script e critérios) · agents/auditor-de-codigo-morto.md
 ```
 
@@ -110,7 +111,7 @@ View, regra ou formulário novo vem com teste em `<app>/tests.py` (`django.test.
 Teste, exemplo, fixture e banco de desenvolvimento usam dados inventados: "Cliente Teste", telefone de zeros, "Rua Exemplo, 100". Nunca nome, telefone, endereço ou foto de pessoa real. `db.sqlite3`, `media/` e `.venv/` não vão para o git nem para zip de entrega.
 
 ### Segredo fora do código
-Senha, token e chave nunca no código, no git ou em mensagem. `SECRET_KEY`, `DEBUG` e `ALLOWED_HOSTS` vêm do `.env` (lido pelo `python-dotenv` no `settings.py`); o modelo versionado é o `.env.example`, só com valor de exemplo. Variável nova: entra no `.env.example` no mesmo commit.
+Senha, token e chave nunca no código, no git ou em mensagem. `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, banco e HTTPS vêm do `.env` (lido pelo `python-dotenv` no `settings.py`; no Azure, das variáveis de ambiente do App Service); o modelo versionado é o `.env.example`, só com valor de exemplo. Variável nova: entra no `.env.example` no mesmo commit.
 
 ### Dependência com versão fixa
 Pacote novo só se a biblioteca padrão e o Django não resolvem. Antes: pesquise a versão estável atual, fixe com `==` no `requirements.txt` e confira vulnerabilidade (`pip-audit`).

@@ -35,11 +35,41 @@ if not SECRET_KEY:
 
 DEBUG = os.environ.get("DJANGO_DEBUG", "False") == "True"
 
-ALLOWED_HOSTS = [
-    host.strip()
-    for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",")
-    if host.strip()
-]
+
+def lista_do_ambiente(nome):
+    """Lê uma variável com itens separados por vírgula ("a,b") e devolve a lista, sem espaços nem itens vazios."""
+    return [item.strip() for item in os.environ.get(nome, "").split(",") if item.strip()]
+
+
+# Endereços (domínios) que este site aceita responder
+ALLOWED_HOSTS = lista_do_ambiente("DJANGO_ALLOWED_HOSTS")
+
+# Endereços completos (com https://) de onde um formulário pode ser enviado.
+# Sem isso, o Django recusa o POST que chega por HTTPS de um domínio novo (erro 403 de CSRF).
+CSRF_TRUSTED_ORIGINS = lista_do_ambiente("DJANGO_CSRF_TRUSTED_ORIGINS")
+
+# O Azure App Service preenche WEBSITE_HOSTNAME sozinho com o endereço do site (ex.: doce-lia.azurewebsites.net)
+NOME_DO_SITE_NO_AZURE = os.environ.get("WEBSITE_HOSTNAME")
+if NOME_DO_SITE_NO_AZURE:
+    ALLOWED_HOSTS.append(NOME_DO_SITE_NO_AZURE)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{NOME_DO_SITE_NO_AZURE}")
+
+
+# HTTPS (cadeado no navegador). Ligado só onde o site tem certificado, como no Azure.
+# Fica separado do DEBUG: rodar com DEBUG=False no computador (sem certificado) continua funcionando.
+USAR_HTTPS = os.environ.get("DJANGO_HTTPS", "False") == "True"
+
+# No Azure, quem recebe o HTTPS é a "portaria" da plataforma (proxy), que repassa o pedido ao Django
+# avisando no cabeçalho X-Forwarded-Proto. Sem esta linha o Django acharia que o pedido veio sem
+# cadeado e redirecionaria para HTTPS sem parar.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_SSL_REDIRECT = USAR_HTTPS  # quem chega por http:// é mandado para https://
+SESSION_COOKIE_SECURE = USAR_HTTPS  # o cookie do login só viaja com cadeado
+CSRF_COOKIE_SECURE = USAR_HTTPS  # o cookie de proteção dos formulários também
+# HSTS: o navegador decora que este site só abre com HTTPS. 1 hora basta para um site de teste;
+# sem preload, porque o endereço *.azurewebsites.net é temporário.
+SECURE_HSTS_SECONDS = 3600 if USAR_HTTPS else 0
+SECURE_HSTS_INCLUDE_SUBDOMAINS = USAR_HTTPS
 
 
 # Application definition
@@ -61,6 +91,9 @@ AUTH_USER_MODEL = "contas.Usuario"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Serve CSS, JS e imagens do site (static) em produção, onde o runserver não roda.
+    # Fica logo depois do SecurityMiddleware, como pede a documentação do WhiteNoise.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -93,12 +126,28 @@ WSGI_APPLICATION = "config.wsgi.application"
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+# Sem DJANGO_DB_HOST: SQLite, o arquivo db.sqlite3 (computador de quem programa).
+# Com DJANGO_DB_HOST: PostgreSQL, um servidor de banco separado (Azure ou local).
+if os.environ.get("DJANGO_DB_HOST"):
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "HOST": os.environ["DJANGO_DB_HOST"],  # endereço do servidor do banco
+            "PORT": os.environ.get("DJANGO_DB_PORT") or "5432",  # porta padrão do PostgreSQL
+            "NAME": os.environ.get("DJANGO_DB_NAME") or "doce_lia",  # nome do banco dentro do servidor
+            "USER": os.environ.get("DJANGO_DB_USER", ""),
+            "PASSWORD": os.environ.get("DJANGO_DB_PASSWORD", ""),
+            # O PostgreSQL do Azure só aceita conexão criptografada: no Azure, DJANGO_DB_SSLMODE=require
+            "OPTIONS": {"sslmode": os.environ.get("DJANGO_DB_SSLMODE") or "prefer"},
+        }
     }
-}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
 
 
 # Password validation
@@ -137,11 +186,24 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+# Pasta onde o "collectstatic" junta o static de todos os apps (inclusive o do admin) para a produção.
+# É gerada pelo comando, por isso fica fora do git.
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Media files (uploads: imagens dos produtos do cardápio)
 # https://docs.djangoproject.com/en/5.2/topics/files/
 MEDIA_URL = "media/"
-MEDIA_ROOT = BASE_DIR / "media"
+# No Azure, DJANGO_MEDIA_ROOT=/home/media: a pasta /home sobrevive a um deploy novo; a do código, não.
+# "or" e não valor padrão do get(): no .env a variável pode existir vazia (DJANGO_MEDIA_ROOT=), e vazio
+# viraria a pasta do projeto inteira, com o .env e o banco expostos pela rota media/.
+MEDIA_ROOT = Path(os.environ.get("DJANGO_MEDIA_ROOT") or BASE_DIR / "media")
+
+# Onde o Django guarda os arquivos: as fotos enviadas ("default") no disco, em MEDIA_ROOT,
+# e o static comprimido pelo WhiteNoise (arquivo .gz menor, a página abre mais rápido).
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+}
 
 # Login (E21): a Dona Lia vai para o painel e o cliente volta para o início (contas/views.py::EntrarView)
 LOGIN_URL = "login"

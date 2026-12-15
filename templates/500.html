@@ -1,0 +1,24 @@
+{# Ajuda: ninguém #}
+{# Não estende o base.html: se o erro veio do banco ou do carrinho (context processor), o base.html quebraria de novo. #}
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Algo deu errado · Doce Lia</title>
+  <link rel="stylesheet" href="{% static 'css/ds.css' %}">
+  <link rel="stylesheet" href="{% static 'css/estilo.css' %}">
+</head>
+<body>
+  <main>
+    <section class="secao centro">
+      <div class="container">
+        <h1>Ops! Algo queimou no forno.</h1>
+        <p class="suave">Tivemos um problema do nosso lado (erro 500). Tente de novo em alguns minutos.</p>
+        <a class="btn" href="/">Voltar ao início</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
