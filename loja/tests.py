@@ -39,7 +39,8 @@ class PaginasTest(TestCase):
         resposta = self.client.get(reverse("inicio"))
         self.assertEqual([p.nome for p in resposta.context["destaques"]], ["Bolo de pote teste"])
         self.assertContains(resposta, "R$ 9,00")
-        self.assertContains(resposta, "img/pote.svg")  # sem foto, mostra o desenho da categoria
+        self.assertContains(resposta, "img/bolodepote.png")
+        self.assertContains(resposta, "img/bolo.png")
 
     def test_painel_exige_login(self):
         resposta = self.client.get(reverse("painel"))
@@ -96,6 +97,53 @@ class EncomendaTest(TestCase):
         self.client.post(reverse("encomenda"), self.dados(
             produto=self.festa.id, quantidade=1, kg="2", forma=Forma.ENTREGA, zona=Zona.ZONA_3, endereco="Rua Exemplo, 100"))
         self.assertEqual(Encomenda.objects.get().total(), Decimal("190.00"))
+
+    def test_encomenda_avanca_em_tres_etapas_e_preserva_respostas(self):
+        url = reverse("encomenda")
+        compartilhados = {
+            "nome": "Cliente Teste",
+            "telefone": "00000000000",
+            "data_entrega": "",
+            "forma": "",
+            "zona": "",
+            "endereco": "",
+            "sem_lactose": "False",
+            "produto": "",
+            "sabor": "",
+            "quantidade": "",
+            "kg": "",
+        }
+        primeira = {**compartilhados, "etapa": "1", "acao": "avancar"}
+        resposta = self.client.post(url, primeira)
+        self.assertEqual(resposta.context["numero_etapa"], 2)
+
+        segunda = {**compartilhados, "data_entrega": self.data.isoformat(), "forma": Forma.RETIRADA,
+                   "etapa": "2", "acao": "avancar"}
+        resposta = self.client.post(url, segunda)
+        self.assertEqual(resposta.context["numero_etapa"], 3)
+        self.assertFalse(resposta.context["item"].is_bound)
+        self.assertFalse(resposta.context["form"]["sem_lactose"].value())
+        self.assertEqual(resposta.context["form"]["nome"].value(), "Cliente Teste")
+
+        resposta = self.client.post(url, {**self.dados(), "etapa": "3", "acao": "voltar"})
+        self.assertEqual(resposta.context["numero_etapa"], 2)
+        self.assertEqual(resposta.context["form"]["data_entrega"].value(), self.data.isoformat())
+        resposta = self.client.post(url, {**self.dados(), "etapa": "2", "acao": "voltar"})
+        self.assertEqual(resposta.context["numero_etapa"], 1)
+        self.assertEqual(resposta.context["form"]["nome"].value(), "Cliente Teste")
+
+        resposta = self.client.post(url, {**self.dados(), "etapa": "3", "acao": "enviar"})
+        self.assertRedirects(resposta, reverse("encomenda_ok", args=[Encomenda.objects.get().id]))
+
+    def test_etapa_nao_avanca_com_campo_obrigatorio_vazio(self):
+        resposta = self.client.post(reverse("encomenda"), {
+            "etapa": "1",
+            "acao": "avancar",
+            "telefone": "00000000000",
+        })
+        self.assertEqual(resposta.context["numero_etapa"], 1)
+        self.assertIn("nome", resposta.context["form"].errors)
+        self.assertFalse(Encomenda.objects.exists())
 
 
 class LoginTest(TestCase):
@@ -216,6 +264,32 @@ class CookiesTest(TestCase):
         pagina = self.client.get(reverse("encomenda"))
         self.assertEqual(pagina.context["form"].initial, {"forma": "entrega", "zona": "2"})
         self.assertEqual(pagina.context["item"].initial, {"produto": str(self.festa.id), "kg": "1.5"})
+
+        respostas_ocultas = {
+            "data_entrega": "",
+            "forma": "entrega",
+            "zona": "2",
+            "endereco": "",
+            "sem_lactose": "False",
+            "produto": str(self.festa.id),
+            "sabor": "",
+            "quantidade": "",
+            "kg": "1.5",
+        }
+        pagina = self.client.post(reverse("encomenda"), {
+            **respostas_ocultas,
+            "etapa": "1",
+            "acao": "avancar",
+            "nome": "Cliente Teste",
+            "telefone": "00000000000",
+        })
+        pagina = self.client.post(reverse("encomenda"), {
+            **respostas_ocultas,
+            "data_entrega": self.data.isoformat(),
+            "endereco": "Rua Exemplo, 100",
+            "etapa": "2",
+            "acao": "avancar",
+        })
         self.assertContains(pagina, '<option value="1.5" selected>')
 
     def test_sem_aceite_nao_grava_preferencia(self):
@@ -247,7 +321,7 @@ class CookiesTest(TestCase):
 
 
 class CarrinhoTest(TestCase):
-    """Encontro 20: o carrinho na sessão (só id e quantidade) e a finalização com as regras do kit para cada item."""
+    """O carrinho na sessão e a finalização com as regras do kit para cada item."""
 
     @classmethod
     def setUpTestData(cls):
@@ -259,8 +333,11 @@ class CarrinhoTest(TestCase):
         cls.junho = date(ano, 6, 15)   # época de São João, sempre no futuro
         cls.agosto = date(ano, 8, 10)  # fora da época
 
-    def adicionar(self, produto, quantidade):
-        return self.client.post(reverse("carrinho_adicionar", args=[produto.id]), {"quantidade": quantidade})
+    def adicionar(self, produto, quantidade, kg=None):
+        dados = {"quantidade": quantidade}
+        if kg is not None:
+            dados["kg"] = kg
+        return self.client.post(reverse("carrinho_adicionar", args=[produto.id]), dados)
 
     def sessao(self):
         return self.client.session.get("carrinho", [])
@@ -272,7 +349,7 @@ class CarrinhoTest(TestCase):
     def test_mesmo_produto_soma_na_mesma_linha(self):
         self.assertRedirects(self.adicionar(self.pote, 4), reverse("carrinho"))
         self.adicionar(self.pote, 2)
-        self.assertEqual(self.sessao(), [{"produto": self.pote.id, "qtd": 6}])  # só id e quantidade, nunca o objeto
+        self.assertEqual(self.sessao(), [{"produto": self.pote.id, "qtd": 6}])  # valores simples, nunca o objeto Produto
 
     def test_carrinho_mostra_itens_e_soma(self):
         self.adicionar(self.pote, 6)
@@ -292,8 +369,39 @@ class CarrinhoTest(TestCase):
     def test_get_em_adicionar_da_405(self):
         self.assertEqual(self.client.get(reverse("carrinho_adicionar", args=[self.pote.id])).status_code, 405)
 
-    def test_bolo_de_festa_vai_para_a_encomenda(self):
-        self.assertRedirects(self.adicionar(self.festa, 1), reverse("encomenda"))
+    def test_bolo_de_festa_exige_tamanho_para_entrar_no_carrinho(self):
+        resposta = self.adicionar(self.festa, 1)
+        self.assertRedirects(resposta, reverse("cardapio"))
+        self.assertIn(("erro", "Escolha o tamanho do bolo de festa antes de adicionar ao carrinho."), mensagens(resposta))
+        self.assertEqual(self.sessao(), [])
+
+        resposta = self.adicionar(self.festa, 1, "5")
+        self.assertIn(("erro", "Escolha o tamanho do bolo de festa antes de adicionar ao carrinho."), mensagens(resposta))
+        self.assertEqual(self.sessao(), [])
+
+        self.assertRedirects(self.adicionar(self.festa, 1, "1.5"), reverse("carrinho"))
+        self.assertEqual(self.sessao(), [{"produto": self.festa.id, "qtd": 1, "kg": "1.5"}])
+
+    def test_tamanhos_diferentes_do_mesmo_bolo_ficam_em_linhas_separadas(self):
+        self.adicionar(self.festa, 2, "1")
+        self.adicionar(self.festa, 3, "1.5")
+        self.assertEqual(self.sessao(), [
+            {"produto": self.festa.id, "qtd": 2, "kg": "1"},
+            {"produto": self.festa.id, "qtd": 3, "kg": "1.5"},
+        ])
+        pagina = self.client.get(reverse("carrinho"))
+        self.assertEqual([item.subtotal() for item in pagina.context["itens"]], [Decimal("180"), Decimal("405.0")])
+        self.assertEqual(pagina.context["soma"], Decimal("585.0"))
+        self.assertContains(pagina, "1,5 kg")
+
+    def test_finalizar_grava_tamanho_e_calcula_preco_do_bolo_por_kg(self):
+        self.adicionar(self.festa, 2, "1.5")
+        resposta = self.finalizar(self.junho)
+        encomenda = Encomenda.objects.get()
+        item = encomenda.itens.get()
+        self.assertRedirects(resposta, reverse("encomenda_ok", args=[encomenda.id]))
+        self.assertEqual(item.kg, Decimal("1.5"))
+        self.assertEqual(encomenda.total(), Decimal("270.0"))
         self.assertEqual(self.sessao(), [])
 
     def test_carrinho_e_de_cada_visitante(self):
@@ -344,6 +452,8 @@ class CarrinhoFlutuanteTest(TestCase):
     def setUpTestData(cls):
         cls.pote = Produto.objects.create(nome="Bolo de pote", categoria=Categoria.POTE, preco=Decimal("9.00"))
         cls.limao = Produto.objects.create(nome="Bolo de pote de limão", categoria=Categoria.POTE, preco=Decimal("2.50"))
+        cls.festa = Produto.objects.create(nome="Bolo de festa", categoria=Categoria.FESTA,
+                                           preco=Decimal("90.00"), unidade="kg")
 
     def adicionar(self, produto, quantidade):
         self.client.post(reverse("carrinho_adicionar", args=[produto.id]), {"quantidade": quantidade})
@@ -355,6 +465,7 @@ class CarrinhoFlutuanteTest(TestCase):
         self.assertEqual(pagina.context["carrinho_quantidade"], 6)  # unidades, não linhas
         self.assertEqual(pagina.context["carrinho_soma"], Decimal("28.00"))  # R$ 18,00 + R$ 10,00
         self.assertContains(pagina, 'popovertarget="carrinho-modal"')
+        self.assertContains(pagina, 'class="btn-flutuante__icone"')
         self.assertContains(pagina, '<span class="contador" aria-hidden="true">6</span>', html=True)
         self.assertContains(pagina, "R$ 28,00")
 
@@ -369,6 +480,11 @@ class CarrinhoFlutuanteTest(TestCase):
         self.assertNotContains(pagina, 'class="contador"')
         self.assertNotContains(pagina, "Finalizar compra")
         self.assertContains(pagina, "O carrinho está vazio.")
+
+    def test_modal_mostra_o_tamanho_do_bolo_de_festa(self):
+        self.client.post(reverse("carrinho_adicionar", args=[self.festa.id]), {"quantidade": 1, "kg": "1.5"})
+        pagina = self.client.get(reverse("cardapio"))
+        self.assertContains(pagina, "1,5 kg × R$ 90,00/kg")
 
     def test_pagina_do_carrinho_nao_repete_o_botao(self):
         self.adicionar(self.pote, 1)

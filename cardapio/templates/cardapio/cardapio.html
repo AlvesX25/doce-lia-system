@@ -24,8 +24,8 @@
             {% if produto.imagem %}
               <img src="{{ produto.imagem.url }}" alt="{{ produto.nome }}">
             {% else %}
-              {# sem foto enviada: usa a ilustração da categoria (static/img/<categoria>.svg) #}
-              <img src="{% static 'img/'|add:produto.categoria|add:'.svg' %}" alt="">
+              {# sem foto enviada: usa a imagem fixa da categoria #}
+              <img src="{% static produto.ilustracao %}" alt="">
             {% endif %}
           </div>
           <span class="selo selo--neutro">{{ produto.get_categoria_display }}</span>
@@ -36,7 +36,12 @@
           {% if not produto.disponivel %}
             <span class="selo selo--neutro">Em falta</span>
           {% elif produto.categoria == festa %}
-            <p><a class="btn btn--secundario" href="{% url 'encomenda' %}">Encomendar (escolha o tamanho)</a></p>
+            <form method="post" action="{% url 'carrinho_adicionar' produto.id %}" class="cartao__carrinho">
+              {% csrf_token %}
+              <label>Tamanho {{ form_carrinho.kg }}</label>
+              <label>Quantidade {{ form_carrinho.quantidade }}</label>
+              <button type="submit" class="btn">Adicionar ao carrinho</button>
+            </form>
           {% else %}
             <form method="post" action="{% url 'carrinho_adicionar' produto.id %}" class="cartao__carrinho">
               {% csrf_token %}

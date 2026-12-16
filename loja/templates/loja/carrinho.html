@@ -12,15 +12,15 @@
         <tr><th>Produto</th><th>Qtd</th><th>Subtotal</th></tr>
         {% for item in itens %}
           <tr>
-            <td>{{ item.produto.nome }}</td>
+            <td>{{ item.produto.nome }}{% if item.kg %}<br><small>{{ item.kg|floatformat:"-1" }} kg</small>{% endif %}</td>
             <td>{{ item.quantidade }}</td>
             <td>R$ {{ item.subtotal|floatformat:2 }}</td>
           </tr>
         {% endfor %}
       </table>
       <p class="preco">Soma dos itens: R$ {{ soma|floatformat:2 }}</p>
-      <p class="suave">A taxa de entrega entra na confirmação, conforme a zona. Bolo de festa é pela
-        <a href="{% url 'encomenda' %}">página de encomenda</a>, porque precisa do tamanho.</p>
+      <p class="suave">A taxa de entrega entra na confirmação, conforme a zona. Você pode continuar escolhendo produtos no
+        <a href="{% url 'cardapio' %}">cardápio</a> e finalizar quando quiser.</p>
 
       <form method="post" action="{% url 'carrinho_esvaziar' %}" class="carrinho__esvaziar">
         {% csrf_token %}

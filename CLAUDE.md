@@ -53,13 +53,13 @@ loja/         encomenda e páginas da loja
   models.py     Encomenda (FK usuario opcional, SET_NULL), ItemEncomenda (FK Produto com PROTECT), bolos_de_festa_no_dia
   forms.py      EncomendaForm (ModelForm) e ItemForm (Form), com placeholder e máscara nos widgets
   formatos.py   conferência no servidor dos campos com máscara (formatar_telefone)
-  carrinho.py   Carrinho na sessão (só id e quantidade; bolo de festa não entra) e finalizar com transaction.atomic
+  carrinho.py   Carrinho na sessão (id, quantidade e tamanho do bolo de festa) e finalizar com transaction.atomic
   context_processors.py  carrinho (itens, soma, quantidade) em toda página, para o botão flutuante
   cookies.py    aviso e preferências em cookie (zona, forma, produto, tamanho, categoria): só com o aceite, valor sempre conferido, nada de dado pessoal
   views.py      todas as views da loja, inclusive PainelView e PainelStatusView (área da Dona Lia)
 cardapio/     Produto (models.py), Categoria (choices.py), página e JSON (views.py)
   signals.py    apaga do disco a imagem trocada ou do produto apagado; limpar_imagens_orfas (management/commands) para as antigas
-templates/    base.html, partials/ (_navbar, _footer, _carrinho_flutuante: botão no canto superior e modal), registration/login.html, admin/base_site.html, 404.html, 500.html (sem base.html)
+templates/    base.html, partials/ (_navbar, _footer, _carrinho_flutuante: botão no canto inferior e modal), registration/login.html, admin/base_site.html, 404.html, 500.html (sem base.html)
 static/css/   tokens.css (decisões de design) → ds.css (componentes) e toast.css → estilo.css (personalização, carrega por último); admin.css
 static/js/    toast.js · mascaras.js (telefone, cep, cpf, cnpj), os dois carregados no base.html
 docs/         regras-de-negocio.md, deploy-e-ambientes.md, adr/

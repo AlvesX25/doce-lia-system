@@ -24,7 +24,11 @@ class Produto(models.Model):
         return f"R$ {self.preco:.2f}".replace(".", ",")
 
     def ilustracao(self):
-        """Desenho da categoria em static/img/, para o produto que ainda não tem foto."""
+        """Imagem estática da categoria, usada quando o produto não tem foto própria."""
+        if self.categoria == Categoria.FESTA:
+            return "img/bolo.png"
+        if self.categoria == Categoria.POTE:
+            return "img/bolodepote.png"
         return f"img/{self.categoria}.svg"
 
 # Create your models here

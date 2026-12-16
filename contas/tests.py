@@ -9,8 +9,8 @@ from django.urls import reverse
 
 from cardapio.choices import Categoria
 from cardapio.models import Produto
-from loja.choices import Forma, Zona
-from loja.models import Encomenda
+from loja.choices import Forma, StatusEncomenda, Zona
+from loja.models import Encomenda, ItemEncomenda
 
 Usuario = get_user_model()
 
@@ -80,6 +80,47 @@ class EncomendaDoClienteTest(TestCase):
     def dados(self):
         return {"nome": "Cliente Teste", "telefone": "00000000000", "data_entrega": (date.today() + timedelta(days=10)).isoformat(),
                 "forma": Forma.RETIRADA, "produto": self.pote.id, "sabor": "Chocolate", "quantidade": 1}
+
+    def nova_encomenda(self, usuario, status):
+        return Encomenda.objects.create(
+            nome="Cliente Teste",
+            telefone="(00) 00000-0000",
+            data_entrega=date.today() + timedelta(days=10),
+            forma=Forma.RETIRADA,
+            status=status,
+            usuario=usuario,
+        )
+
+    def test_minha_conta_exige_login(self):
+        self.assertRedirects(
+            self.client.get(reverse("minha_conta")),
+            f"{reverse('login')}?next={reverse('minha_conta')}",
+        )
+
+    def test_link_minha_conta_fica_depois_de_encomenda_sem_exigir_login(self):
+        conteudo = self.client.get(reverse("inicio")).content.decode()
+        self.assertLess(conteudo.index('href="/encomenda/"'), conteudo.index('href="/contas/minha-conta/"'))
+        self.assertLess(conteudo.index('href="/contas/minha-conta/"'), conteudo.index('href="/sobre/"'))
+
+    def test_minha_conta_separa_pedidos_e_mostra_somente_os_do_cliente(self):
+        em_andamento = self.nova_encomenda(self.cliente, StatusEncomenda.CONFIRMADA)
+        historico = self.nova_encomenda(self.cliente, StatusEncomenda.ENTREGUE)
+        outro_cliente = Usuario.objects.create_user("outro-cliente", password="senha-teste-456")
+        encomenda_de_outro = self.nova_encomenda(outro_cliente, StatusEncomenda.RECEBIDA)
+        ItemEncomenda.objects.create(encomenda=em_andamento, produto=self.pote, quantidade=1)
+        self.client.force_login(self.cliente)
+
+        resposta = self.client.get(reverse("minha_conta"))
+
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual([e.pk for e in resposta.context["pedidos_em_andamento"]], [em_andamento.pk])
+        self.assertEqual([e.pk for e in resposta.context["historico_pedidos"]], [historico.pk])
+        self.assertEqual({e.pk for e in resposta.context["encomendas"]}, {em_andamento.pk, historico.pk})
+        self.assertNotContains(resposta, f"Encomenda nº {encomenda_de_outro.pk}")
+        self.assertContains(resposta, "R$ 12,00")
+        self.assertContains(resposta, "confirmada")
+        self.assertContains(resposta, 'class="btn" href="/encomenda/')
+        self.assertNotContains(resposta, "btn--secundario")
 
     def test_formulario_vem_com_os_dados_da_conta(self):
         self.client.force_login(self.cliente)

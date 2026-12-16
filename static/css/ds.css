@@ -59,8 +59,8 @@ img { max-width: 100%; display: block; }
 .btn--destaque { background: var(--cor-destaque); border-color: var(--cor-destaque); color: var(--cor-texto); }
 
 .cartao { background: var(--cor-superficie); border: 1px solid var(--cor-borda); border-radius: var(--raio); padding: var(--esp-6); box-shadow: var(--sombra); }
-.cartao__img { background: var(--cor-fundo); border-radius: calc(var(--raio) - 4px); padding: var(--esp-4); margin-bottom: var(--esp-4); }
-.cartao__img img { height: 110px; margin: 0 auto; }
+.cartao__img { background: var(--cor-fundo); border-radius: calc(var(--raio) - 4px); margin-bottom: var(--esp-4); overflow: hidden; }
+.cartao__img img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 .cartao--esgotado { opacity: 0.6; }
 .preco { font-size: var(--texto-g); font-weight: 800; color: var(--cor-texto); }
 .preco small { font-size: var(--texto-p); font-weight: 600; color: var(--cor-texto-suave); }
@@ -77,6 +77,18 @@ img { max-width: 100%; display: block; }
 .filtros { display: flex; gap: var(--esp-2); flex-wrap: wrap; margin-bottom: var(--esp-6); }
 .filtros a { padding: var(--esp-1) var(--esp-4); border-radius: var(--raio-pilula); border: 2px solid var(--cor-principal); text-decoration: none; font-weight: 700; }
 .filtros a.ativo { background: var(--cor-principal); color: #fff; }
+
+/* etapas do formulário de encomenda */
+.etapas-encomenda { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--esp-2); max-width: 560px;
+  margin: 0 0 var(--esp-4); padding: 0; list-style: none; }
+.etapas-encomenda__item { display: flex; align-items: center; gap: var(--esp-2); padding: var(--esp-2);
+  border-bottom: 3px solid var(--cor-borda); color: var(--cor-texto-suave); font-size: var(--texto-p); }
+.etapas-encomenda__item span { display: grid; place-items: center; width: var(--esp-6); height: var(--esp-6);
+  flex: 0 0 var(--esp-6); border-radius: var(--raio-pilula); background: var(--cor-borda); color: var(--cor-texto); font-weight: 800; }
+.etapas-encomenda__item--atual { border-color: var(--cor-principal); color: var(--cor-principal); font-weight: 800; }
+.etapas-encomenda__item--atual span { background: var(--cor-principal); color: var(--cor-superficie); }
+.etapas-encomenda__acoes { display: flex; justify-content: space-between; gap: var(--esp-2); margin-top: var(--esp-6); }
+.etapas-encomenda__form > h2 { margin-top: 0; }
 
 /* formulários */
 .form { max-width: 560px; }
@@ -98,16 +110,15 @@ img { max-width: 100%; display: block; }
 .hero .container { display: grid; grid-template-columns: 1.3fr 1fr; gap: var(--esp-8); align-items: center; padding-top: var(--esp-12); padding-bottom: var(--esp-12); }
 .hero img { max-height: 260px; margin: 0 auto; }
 
-/* botão flutuante: redondo, fixo no canto de cima, à direita. Na altura da barra do topo, ele fica centrado nela;
-   ao rolar a página, continua no canto. Branco, para aparecer sobre o vinho da barra e sobre o creme da página */
-.btn-flutuante { position: fixed; top: var(--esp-1); right: var(--esp-6); z-index: 800; width: var(--tamanho-flutuante); height: var(--tamanho-flutuante);
+/* botão flutuante do carrinho no canto inferior direito, com área reservada para o ícone */
+.btn-flutuante { position: fixed; right: var(--esp-6); bottom: var(--esp-6); z-index: 800; width: var(--tamanho-flutuante); height: var(--tamanho-flutuante);
   display: grid; place-items: center; border-radius: var(--raio-pilula); border: 2px solid var(--cor-principal); background: var(--cor-superficie);
   color: var(--cor-principal); box-shadow: var(--sombra-flutuante); cursor: pointer; transition: transform .15s, background .15s; }
 .btn-flutuante:hover { background: var(--cor-fundo); transform: translateY(2px); }
 .btn-flutuante:focus-visible { outline: 3px solid var(--cor-destaque); outline-offset: 3px; }
-.btn-flutuante--na-pagina { position: relative; top: auto; right: auto; z-index: auto; } /* só na vitrine do design system */
-/* tela estreita: o menu chega até a borda direita; a barra do topo reserva o lugar do botão para ele não cobrir o "Sair" */
-@media (max-width: 1200px) { .topo .container { padding-right: calc(var(--tamanho-flutuante) + var(--esp-8)); } }
+.btn-flutuante__icone { display: grid; place-items: center; width: 26px; height: 26px; }
+.btn-flutuante__icone svg { display: block; width: 100%; height: 100%; }
+.btn-flutuante--na-pagina { position: relative; top: auto; right: auto; bottom: auto; left: auto; z-index: auto; } /* só na vitrine do design system */
 .contador { position: absolute; top: calc(-1 * var(--esp-1)); right: calc(-1 * var(--esp-1)); min-width: var(--esp-6); height: var(--esp-6);
   padding: 0 var(--esp-1); display: grid; place-items: center; border-radius: var(--raio-pilula); background: var(--cor-destaque);
   color: var(--cor-texto); font-size: var(--texto-p); font-weight: 800; border: 2px solid var(--cor-superficie); }
@@ -141,4 +152,5 @@ img { max-width: 100%; display: block; }
   :root { --titulo-g: 2rem; --titulo-m: 1.5rem; }
   .topo .container { flex-direction: column; }
   .hero .container { grid-template-columns: 1fr; }
+  .etapas-encomenda__item { flex-direction: column; align-items: flex-start; gap: var(--esp-1); }
 }

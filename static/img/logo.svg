@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>Logo da Doce Lia</title>
-  <circle cx="32" cy="32" r="30" fill="#F4A259"/>
-  <path d="M18 34 h28 l-4 16 h-20 z" fill="#FFF8F0"/>
-  <path d="M16 34 q4 -14 16 -14 q12 0 16 14 z" fill="#8B3A62"/>
-  <circle cx="32" cy="16" r="4" fill="#C0392B"/>
-</svg>

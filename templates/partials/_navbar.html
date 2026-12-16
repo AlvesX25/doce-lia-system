@@ -4,7 +4,7 @@
 <header class="topo">
   <div class="container">
     <a class="logo" href="{% url 'inicio' %}">
-      <img src="{% static 'img/logo.svg' %}" alt="" width="44" height="44">
+      <img src="{% static 'img/logo.png' %}" alt="" width="44" height="44">
       <span>Doce Lia</span>
     </a>
     <nav aria-label="Menu principal">
@@ -12,6 +12,7 @@
         <li><a href="{% url 'inicio' %}" {% if pagina == "inicio" %}class="ativo" aria-current="page"{% endif %}>Início</a></li>
         <li><a href="{% url 'cardapio' %}" {% if pagina == "cardapio" %}class="ativo" aria-current="page"{% endif %}>Cardápio</a></li>
         <li><a href="{% url 'encomenda' %}" {% if pagina == "encomenda" %}class="ativo" aria-current="page"{% endif %}>Encomenda</a></li>
+        <li><a href="{% url 'minha_conta' %}" {% if pagina == "minha_conta" %}class="ativo" aria-current="page"{% endif %}>Minha conta</a></li>
         <li><a href="{% url 'sobre' %}" {% if pagina == "sobre" %}class="ativo" aria-current="page"{% endif %}>Sobre</a></li>
         {% if user.is_staff %}
           <li><a href="{% url 'painel' %}" {% if pagina == "painel" %}class="ativo" aria-current="page"{% endif %}>Painel</a></li>

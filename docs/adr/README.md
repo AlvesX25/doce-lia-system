@@ -11,3 +11,4 @@
 | [0007](0007-usuario-customizado-no-app-contas.md) | O usuário do sistema é o `contas.Usuario` (AbstractUser com telefone, endereço e zona) e a área da Dona Lia exige `is_staff` | 2026-12-10 |
 | [0008](0008-confirmacao-da-encomenda-so-para-quem-pode.md) | A confirmação da encomenda só abre para a equipe, o dono da conta ou quem a fez neste navegador (404 para o resto) | 2026-12-10 |
 | [0009](0009-deploy-no-azure-com-postgresql.md) | O site vai para o Azure App Service com PostgreSQL, e o SQLite continua no computador | 2026-12-14 |
+| [0010](0010-bolo-de-festa-no-carrinho-com-tamanho.md) | Bolo de festa pode ser guardado no carrinho com tamanho obrigatório | 2026-12-15 |

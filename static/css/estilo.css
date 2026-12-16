@@ -34,4 +34,6 @@
 .cartao__carrinho label { display: flex; flex-direction: column; gap: var(--esp-1); font-weight: 700; font-size: var(--texto-p); }
 .cartao__carrinho input { width: 5.5em; padding: var(--esp-2); border: 2px solid var(--cor-borda); border-radius: calc(var(--raio) - 4px);
   font: inherit; background: var(--cor-superficie); color: var(--cor-texto); }
+.cartao__carrinho select { max-width: 9em; padding: var(--esp-2); border: 2px solid var(--cor-borda); border-radius: calc(var(--raio) - 4px);
+  font: inherit; background: var(--cor-superficie); color: var(--cor-texto); }
 .carrinho__esvaziar { margin-bottom: var(--esp-6); }

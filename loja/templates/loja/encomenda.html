@@ -13,11 +13,51 @@
       Doces de São João só para entrega em maio ou junho.
     </p>
 
-    <form method="post" class="form cartao">
+    <ol class="etapas-encomenda" aria-label="Etapas da encomenda">
+      {% for item_etapa in etapas %}
+        <li class="etapas-encomenda__item{% if forloop.counter == numero_etapa %} etapas-encomenda__item--atual{% endif %}"
+            {% if forloop.counter == numero_etapa %}aria-current="step"{% endif %}>
+          <span>{{ forloop.counter }}</span>{{ item_etapa.titulo }}
+        </li>
+      {% endfor %}
+    </ol>
+
+    <form method="post" class="form cartao etapas-encomenda__form">
       {% csrf_token %}
-      {{ form.as_p }}
-      {{ item.as_p }}
-      <button type="submit" class="btn">Enviar encomenda</button>
+      <input type="hidden" name="etapa" value="{{ numero_etapa }}">
+      {% for campo in campos_ocultos %}
+        <input type="hidden" name="{{ campo.html_name }}" value="{{ campo.value|default_if_none:'' }}">
+      {% endfor %}
+
+      <h2>{{ etapa.titulo }}</h2>
+      <p class="suave">{{ etapa.descricao }}</p>
+      {% for campo in campos_form %}
+        <p>
+          {{ campo.label_tag }}
+          {{ campo }}
+          {{ campo.errors }}
+          {% if campo.help_text %}<span class="helptext" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</span>{% endif %}
+        </p>
+      {% endfor %}
+      {% for campo in campos_item %}
+        <p>
+          {{ campo.label_tag }}
+          {{ campo }}
+          {{ campo.errors }}
+          {% if campo.help_text %}<span class="helptext" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</span>{% endif %}
+        </p>
+      {% endfor %}
+
+      <div class="etapas-encomenda__acoes">
+        {% if numero_etapa > 1 %}
+          <button type="submit" name="acao" value="voltar" class="btn btn--secundario">Voltar</button>
+        {% endif %}
+        {% if numero_etapa < total_etapas %}
+          <button type="submit" name="acao" value="avancar" class="btn">Continuar</button>
+        {% else %}
+          <button type="submit" name="acao" value="enviar" class="btn">Enviar encomenda</button>
+        {% endif %}
+      </div>
     </form>
   </div>
 </section>

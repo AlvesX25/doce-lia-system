@@ -9,7 +9,7 @@
 
 {% block extrastyle %}
   {{ block.super }}
-  <link rel="icon" href="{% static 'img/logo.svg' %}">
+  <link rel="icon" href="{% static 'img/logo.png' %}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/admin.css' %}">
@@ -20,7 +20,7 @@
 {% block branding %}
 <div id="site-name">
   <a href="{% url 'admin:index' %}">
-    <img src="{% static 'img/logo.svg' %}" alt="" width="36" height="36">
+    <img src="{% static 'img/logo.png' %}" alt="" width="36" height="36">
     <span>Doce Lia · Administração</span>
   </a>
 </div>

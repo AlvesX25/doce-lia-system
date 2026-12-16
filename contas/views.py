@@ -2,11 +2,32 @@
 """Cadastro, login e logout. A mesma tela de login serve à Dona Lia (equipe) e ao cliente."""
 from django.contrib import messages
 from django.contrib.auth import login
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView, LogoutView
 from django.shortcuts import redirect, resolve_url
-from django.views.generic import CreateView
+from django.views.generic import CreateView, TemplateView
 
+from loja.choices import StatusEncomenda
+from loja.models import Encomenda
 from .forms import CadastroForm
+
+
+class MinhaContaView(LoginRequiredMixin, TemplateView):
+    template_name = "contas/minha_conta.html"
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        encomendas = list(
+            Encomenda.objects.filter(usuario=self.request.user)
+            .prefetch_related("itens__produto")
+            .order_by("-criada_em")
+        )
+        finalizados = (StatusEncomenda.ENTREGUE, StatusEncomenda.CANCELADA)
+        contexto["encomendas"] = encomendas
+        contexto["pedidos_em_andamento"] = [e for e in encomendas if e.status not in finalizados]
+        contexto["historico_pedidos"] = [e for e in encomendas if e.status in finalizados]
+        contexto["avisos"] = encomendas
+        return contexto
 
 
 class CadastroView(CreateView):

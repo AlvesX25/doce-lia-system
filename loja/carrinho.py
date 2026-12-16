@@ -2,22 +2,24 @@
 """O carrinho na sessão (Encontro 20).
 
 A sessão mora no servidor (tabela django_session); o navegador leva só o cookie sessionid.
-Na sessão vai só JSON: a lista de linhas {"produto": id, "qtd": n}, nunca o objeto Produto.
-Bolo de festa não entra: precisa de tamanho e segue pela página de encomenda.
+Na sessão vai só JSON: linhas com id, quantidade e, para bolo de festa, o tamanho; nunca o objeto Produto.
 """
+from decimal import Decimal, InvalidOperation
+
 from django.db import transaction
 
 from cardapio.choices import Categoria
 from cardapio.models import Produto
 
+from .choices import TamanhoBolo
 from .models import ItemEncomenda
 
 CHAVE_DA_SESSAO = "carrinho"
-QUANTIDADE_MAXIMA = 50  # por produto, o mesmo limite do ItemForm
+QUANTIDADE_MAXIMA = 50  # por linha, o mesmo limite do ItemForm
 
 
 def cabe_no_carrinho(produto):
-    return produto.disponivel and produto.categoria != Categoria.FESTA
+    return produto.disponivel
 
 
 class Carrinho:
@@ -25,29 +27,40 @@ class Carrinho:
         self.sessao = request.session
         self.linhas = self.sessao.get(CHAVE_DA_SESSAO, [])
 
-    def linha_do(self, produto_id):
+    def linha_do(self, produto_id, kg=None):
+        tamanho = format(kg.normalize(), "f") if kg is not None else None
         for linha in self.linhas:
-            if linha["produto"] == produto_id:  # compara número com número: guarde sempre o id, não o objeto
+            if linha["produto"] == produto_id and linha.get("kg") == tamanho:
                 return linha
         return None
 
-    def somar(self, produto, quantidade):
-        """Soma a quantidade na linha do produto (ou cria a linha), até o máximo."""
-        linha = self.linha_do(produto.id)
+    def somar(self, produto, quantidade, kg=None):
+        """Soma na linha do produto e tamanho (ou cria a linha), até o máximo."""
+        linha = self.linha_do(produto.id, kg)
         if linha is None:
             linha = {"produto": produto.id, "qtd": 0}
+            if kg is not None:
+                linha["kg"] = format(kg.normalize(), "f")
             self.linhas.append(linha)
         linha["qtd"] = min(linha["qtd"] + quantidade, QUANTIDADE_MAXIMA)
         self.sessao[CHAVE_DA_SESSAO] = self.linhas  # reatribui: assim o Django percebe que a sessão mudou
 
     def itens(self):
-        """Cada linha vira um ItemEncomenda, ainda sem gravar. Produto apagado, em falta ou de festa fica de fora."""
+        """Cada linha vira um ItemEncomenda, ainda sem gravar. Produto indisponível e tamanhos inválidos ficam de fora."""
         produtos = Produto.objects.in_bulk([linha["produto"] for linha in self.linhas])  # uma consulta só
         itens = []
         for linha in self.linhas:
             produto = produtos.get(linha["produto"])
             if produto is not None and cabe_no_carrinho(produto):
-                itens.append(ItemEncomenda(produto=produto, quantidade=linha["qtd"]))
+                kg = None
+                if produto.categoria == Categoria.FESTA:
+                    try:
+                        kg = Decimal(linha["kg"])
+                    except (KeyError, InvalidOperation, TypeError):
+                        continue
+                    if not kg.is_finite() or kg not in TamanhoBolo.values:
+                        continue
+                itens.append(ItemEncomenda(produto=produto, quantidade=linha["qtd"], kg=kg))
         return itens
 
     def esvaziar(self):

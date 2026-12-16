@@ -1,0 +1,80 @@
+{# Ajuda: ninguém #}
+{% extends "base.html" %}
+
+{% block titulo %}Minha conta · Doce Lia{% endblock %}
+
+{% block conteudo %}
+<section class="secao">
+  <div class="container">
+    <h1>Minha conta</h1>
+    <p class="suave">Olá, {{ user.first_name|default:user.username }}. Acompanhe seus pedidos, valores e atualizações.</p>
+
+    <h2>Meus pedidos</h2>
+    <div class="grade">
+      {% for encomenda in pedidos_em_andamento %}
+        <article class="cartao">
+          <h3>Encomenda nº {{ encomenda.id }}</h3>
+          <p>Status: <strong>{{ encomenda.get_status_display }}</strong></p>
+          <p>Entrega: {{ encomenda.data_entrega|date:"d/m/Y" }} · {{ encomenda.get_forma_display }}</p>
+          {% for item in encomenda.itens.all %}
+            <p>{{ item.quantidade }} × {{ item.produto.nome }}{% if item.kg %} ({{ item.kg|floatformat:1 }} kg){% endif %}</p>
+          {% endfor %}
+          <p>Taxa de entrega: R$ {{ encomenda.taxa|floatformat:2 }}</p>
+          <p class="preco">Total: R$ {{ encomenda.total|floatformat:2 }}</p>
+          <a class="btn" href="{% url 'encomenda_ok' encomenda.id %}">Ver detalhes</a>
+        </article>
+      {% empty %}
+        <p>Você não tem pedidos em andamento. <a class="btn" href="{% url 'cardapio' %}">Ver o cardápio</a>.</p>
+      {% endfor %}
+    </div>
+
+    <h2>Pagamentos</h2>
+    <p class="suave">Aqui aparecem os totais calculados dos pedidos. O sistema ainda não registra se o pagamento foi realizado.</p>
+    {% if encomendas %}
+      <table class="tabela">
+        <thead><tr><th>Encomenda</th><th>Taxa</th><th>Total</th></tr></thead>
+        <tbody>
+          {% for encomenda in encomendas %}
+            <tr>
+              <td><a href="{% url 'encomenda_ok' encomenda.id %}">Nº {{ encomenda.id }}</a></td>
+              <td>R$ {{ encomenda.taxa|floatformat:2 }}</td>
+              <td><strong>R$ {{ encomenda.total|floatformat:2 }}</strong></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p>Os valores dos seus pedidos aparecerão aqui.</p>
+    {% endif %}
+
+    <h2>Mensagens e avisos</h2>
+    <p class="suave">Os avisos mostram o status atual de cada encomenda; ainda não há conversa nem histórico separado de mensagens.</p>
+    <div class="grade">
+      {% for encomenda in avisos %}
+        <article class="cartao">
+          <h3>Encomenda nº {{ encomenda.id }}</h3>
+          <p>Atualização: seu pedido está <strong>{{ encomenda.get_status_display|lower }}</strong>.</p>
+          <a class="btn" href="{% url 'encomenda_ok' encomenda.id %}">Ver pedido</a>
+        </article>
+      {% empty %}
+        <p>Quando você fizer um pedido, as atualizações aparecerão aqui.</p>
+      {% endfor %}
+    </div>
+
+    <h2>Histórico de pedidos</h2>
+    <div class="grade">
+      {% for encomenda in historico_pedidos %}
+        <article class="cartao">
+          <h3>Encomenda nº {{ encomenda.id }}</h3>
+          <p>Status: <strong>{{ encomenda.get_status_display }}</strong></p>
+          <p>Entrega: {{ encomenda.data_entrega|date:"d/m/Y" }}</p>
+          <p class="preco">Total: R$ {{ encomenda.total|floatformat:2 }}</p>
+          <a class="btn" href="{% url 'encomenda_ok' encomenda.id %}">Ver detalhes</a>
+        </article>
+      {% empty %}
+        <p>Seu histórico aparecerá aqui após a conclusão ou o cancelamento de um pedido.</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

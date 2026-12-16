@@ -45,7 +45,7 @@ class CardapioView(ListView):
         contexto["categorias"] = Categoria.choices
         contexto["categoria"] = self.categoria
         contexto["todas"] = self.TODAS
-        contexto["festa"] = Categoria.FESTA  # bolo de festa não entra no carrinho: precisa de tamanho
+        contexto["festa"] = Categoria.FESTA  # bolo de festa exige tamanho, escolhido no cartão do produto
         # auto_id=False: o mesmo form em todo cartão, sem id repetido; o <label> em volta liga o rótulo ao campo
         contexto["form_carrinho"] = AdicionarAoCarrinhoForm(auto_id=False)
         return contexto

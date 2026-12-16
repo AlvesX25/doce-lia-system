@@ -1,6 +1,6 @@
 # Regras de negócio da Doce Lia
 
-Estado: vigente · Atualizado: 2026-12-10 · Verificado contra: código de 10/12/2026
+Estado: vigente · Atualizado: 2026-12-15 · Verificado contra: código de 15/12/2026
 
 Regras do kit da Doce Lia (loja fictícia de doces). Cada regra cita onde vive no código. **Código vence este doc** quando descreve comportamento; regra nova ou mudança de regra é decisão do dono do projeto (pergunte antes).
 
@@ -19,11 +19,11 @@ As quatro são conferidas juntas em `loja/conferir.py::data_aceita`, que marca o
 
 | Regra | O que diz | Onde vive |
 |---|---|---|
-| RN04 | Bolo de festa só sai em 1; 1,5; 2 ou 3 kg, e o tamanho é obrigatório | `loja/choices.py::TamanhoBolo`, `loja/forms.py::ItemForm.clean` |
+| RN04 | Bolo de festa só sai em 1; 1,5; 2 ou 3 kg, e o tamanho é obrigatório. Pode ser adicionado ao carrinho depois de escolher o tamanho; cada tamanho fica em uma linha separada | `loja/choices.py::TamanhoBolo`, `loja/forms.py::ItemForm.clean`, `loja/forms.py::AdicionarAoCarrinhoForm.clean`, `loja/carrinho.py::Carrinho` |
 | RN06 | Retirada não paga taxa; entrega paga pela zona: R$ 6,00, R$ 8,00 ou R$ 10,00 | `loja/choices.py::TaxaEntrega`, `loja/choices.py::Zona.taxa`, `loja/regras.py::taxa_entrega` |
 | RN10 | Total = soma dos itens (preço × quantidade, ou preço × kg × quantidade) + taxa | `loja/regras.py::preco_item`, `loja/regras.py::total_encomenda`, `loja/models.py::Encomenda.total` |
 | — | Entrega exige zona e endereço; na retirada, os dois são apagados | `loja/forms.py::EncomendaForm.clean` |
-| — | Quantidade de 1 a 50 por item | `loja/forms.py::ItemForm` |
+| — | Quantidade de 1 a 50 por item e por tamanho no carrinho | `loja/forms.py::ItemForm`, `loja/forms.py::AdicionarAoCarrinhoForm`, `loja/carrinho.py::QUANTIDADE_MAXIMA` |
 | — | Só produto disponível aparece no formulário e no cardápio | `loja/forms.py::ItemForm`, `cardapio/views.py::CardapioView` |
 
 ## Status da encomenda
@@ -51,3 +51,4 @@ O status muda pelo painel (`/painel/`, só POST) e pelo admin. O admin não conf
 | — | Comprar não exige conta. Quem está logado tem a encomenda ligada à conta e o formulário já vem com nome, telefone, endereço e zona dela | `loja/models.py::Encomenda.usuario`, `loja/views.py::dados_iniciais`, `loja/views.py::ligar_ao_cliente` |
 | — | Apagar a conta não apaga as encomendas: o campo `usuario` fica vazio | `loja/models.py::Encomenda.usuario` (`SET_NULL`) |
 | — | Login sem `?next=`: a equipe vai para o painel, o cliente para o início | `contas/views.py::EntrarView` |
+| — | Minha conta exige login e mostra somente encomendas ligadas ao usuário. Recebidas, confirmadas e prontas ficam em andamento; entregues e canceladas ficam no histórico. A página mostra totais calculados, sem registrar pagamento, e avisos derivados do status atual, sem histórico de mensagens | `contas/views.py::MinhaContaView`, `contas/templates/contas/minha_conta.html` |

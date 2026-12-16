@@ -82,10 +82,31 @@ class ItemForm(forms.Form):
 
 
 class AdicionarAoCarrinhoForm(forms.Form):
-    """Botão Adicionar ao carrinho, um por cartão do cardápio. Acima de 50 o carrinho segura em 50."""
+    """Quantidade e, quando necessário, tamanho para adicionar um produto ao carrinho."""
 
     quantidade = forms.IntegerField(min_value=1, initial=1, widget=forms.NumberInput(
         attrs={"placeholder": "Ex.: 2", "min": "1", "max": "50", "inputmode": "numeric"}))
+    kg = forms.TypedChoiceField(
+        choices=[("", "Escolha o tamanho")] + TamanhoBolo.choices,
+        coerce=Decimal,
+        empty_value=None,
+        required=False,
+        label="Tamanho",
+    )
+
+    def __init__(self, *args, produto=None, **kwargs):
+        self.produto = produto
+        super().__init__(*args, **kwargs)
+        if self.produto and self.produto.categoria != Categoria.FESTA:
+            self.fields.pop("kg")
+
+    def clean(self):
+        dados = super().clean()
+        if self.produto and self.produto.categoria == Categoria.FESTA and not dados.get("kg"):
+            self.add_error("kg", "Escolha o tamanho do bolo de festa.")
+        elif self.produto and self.produto.categoria != Categoria.FESTA:
+            dados["kg"] = None
+        return dados
 
 
 class DiaDoPainelForm(forms.Form):

@@ -1,7 +1,7 @@
 # Doce Lia · sistema (UC3 · Programador Web · Senac)
 
 Projeto Django da Doce Lia, loja fictícia de doces artesanais. O projeto vem com:
-- **Três apps:** `cardapio` (o `Produto` e a página do cardápio), `loja` (encomenda, carrinho, painel e as demais páginas) e `contas` (o `Usuario`, cadastro, login e logout).
+- **Três apps:** `cardapio` (o `Produto` e a página do cardápio), `loja` (encomenda, carrinho, painel e as demais páginas) e `contas` (o `Usuario`, cadastro, login, Minha conta e logout).
 - **Encomenda gravada no banco:** formulário com as regras de data, limite de bolos de festa e taxa de entrega, e a página de confirmação.
 - **Área da Dona Lia** só para a equipe: o painel lista as encomendas do dia, muda o status e soma o total do dia.
 - **Conta do cliente:** cadastro e login; quem entra já encontra a encomenda preenchida com seus dados.
@@ -103,13 +103,14 @@ As encomendas e os produtos voltam; o superusuário é criado de novo. O `db.sql
 | `/cardapio/` | Cardápio | cardapio | Um cartão por produto (`{% for %}`) e filtro por categoria (`?categoria=pote`, `?categoria=todos`); com o aceite dos cookies, abre na última categoria vista |
 | `/encomenda/` | Encomenda | loja | Formulário (`EncomendaForm` e `ItemForm`) que confere as regras e grava a encomenda no banco |
 | `/encomenda/<id>/ok/` | Confirmação | loja | Número, itens, taxa e total da encomenda gravada. Só abre para a equipe, o dono da conta ou quem fez a encomenda neste navegador; para o resto, 404 (`loja/acesso.py`) |
-| `/carrinho/` | Carrinho | loja | Itens guardados na sessão (`loja/carrinho.py`), soma e o formulário que finaliza: confere a data de cada item e grava a encomenda numa transação. Nas outras páginas, o botão flutuante do canto superior abre o carrinho num modal, com Finalizar compra apontando para cá |
-| `/carrinho/adicionar/<id>/` | (sem página) | loja | Só POST: botão Adicionar ao carrinho do cardápio; bolo de festa vai para `/encomenda/` |
+| `/carrinho/` | Carrinho | loja | Itens guardados na sessão (`loja/carrinho.py`), soma e o formulário que finaliza: confere a data de cada item e grava a encomenda numa transação. Nas outras páginas, o botão flutuante do canto inferior abre o carrinho num modal, com Finalizar compra apontando para cá |
+| `/carrinho/adicionar/<id>/` | (sem página) | loja | Só POST: botão Adicionar ao carrinho do cardápio; bolo de festa exige escolher o tamanho, e cada tamanho fica em uma linha própria |
 | `/carrinho/esvaziar/` | (sem página) | loja | Só POST: esvazia o carrinho da sessão |
 | `/sobre/` | Sobre | loja | A história da Doce Lia (fictícia) |
 | `/cookies/` | (sem página) | loja | Só POST: recebe Aceitar ou Recusar do aviso de cookies (`ResponderCookiesView`), grava `aviso_cookies` e volta para a página de origem; Recusar apaga as preferências (`loja/cookies.py`) |
 | `/contas/cadastro/` | Criar conta | contas | Cadastro do cliente (`CadastroForm`): usuário, nome, e-mail, telefone, endereço, zona e senha duas vezes; já entra na conta |
 | `/contas/login/` | Entrar | contas | Login do cliente e da equipe (`EntrarView`); sem `?next=`, a equipe vai para o painel e o cliente para o início |
+| `/contas/minha-conta/` | Minha conta | contas | Pedidos em andamento, totais, avisos baseados no status atual e histórico; somente pedidos da conta autenticada |
 | `/contas/logout/` | (sem página) | contas | Só POST: sai da conta (o carrinho sai junto) |
 | `/painel/` | Painel | loja | Área da Dona Lia, só equipe (`is_staff`): encomendas do dia (`?data=2030-03-10`, ou hoje), total do dia sem as canceladas e botões de status pela RN09 |
 | `/painel/<id>/status/` | (sem página) | loja | Só POST: muda o status para o próximo ou cancelada (`PainelStatusView`) |
@@ -153,7 +154,7 @@ doce-lia-sistema/
 ├── contas/
 │   ├── models.py          ← Usuario (AbstractUser + telefone, endereço, zona)
 │   ├── forms.py · views.py · urls.py · mixins.py (SoEquipeMixin) · admin.py · tests.py
-│   └── templates/contas/cadastro.html
+│   └── templates/contas/ (cadastro.html, minha_conta.html)
 ├── cardapio/
 │   ├── models.py          ← Produto
 │   ├── choices.py         ← Categoria

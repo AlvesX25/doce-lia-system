@@ -13,7 +13,7 @@ from cardapio.models import Produto
 from contas.mixins import SoEquipeMixin
 
 from .acesso import guardar_na_sessao, pode_ver_encomenda
-from .carrinho import Carrinho, cabe_no_carrinho, soma_dos_itens
+from .carrinho import Carrinho, soma_dos_itens
 from .conferir import data_aceita, data_aceita_para_itens
 from .cookies import (COOKIE_AVISO, VALIDADE_AVISO, apagar_preferencias, encomenda_lembrada, item_lembrado,
                       lembrar_encomenda, lembrar_item)
@@ -46,19 +46,59 @@ class InicioView(TemplateView):
 
 
 class EncomendaView(TemplateView):
-    """Dois formulários na mesma página: a encomenda (ModelForm) e o item (Form). Só grava se os dois e a data passarem."""
+    """Conduz a encomenda em três etapas e só grava depois de validar todos os dados."""
 
     template_name = "loja/encomenda.html"
+    ETAPAS = (
+        {
+            "titulo": "Seus dados",
+            "descricao": "Como podemos entrar em contato?",
+            "campos_form": ("nome", "telefone"),
+            "campos_item": (),
+        },
+        {
+            "titulo": "Entrega",
+            "descricao": "Quando e como você quer receber?",
+            "campos_form": ("data_entrega", "forma", "zona", "endereco"),
+            "campos_item": (),
+        },
+        {
+            "titulo": "Seu pedido",
+            "descricao": "Escolha o produto e conte como prefere.",
+            "campos_form": ("sem_lactose",),
+            "campos_item": ("produto", "sabor", "quantidade", "kg"),
+        },
+    )
 
     def get(self, request, *args, **kwargs):
-        # Com o aceite, a encomenda abre com as escolhas da última vez (forma, zona, produto e tamanho).
         form = EncomendaForm(initial=dados_iniciais(request))
         item = ItemForm(initial=item_lembrado(request))
-        return self.render_to_response({"form": form, "item": item})
+        return self.render_etapa(1, form, item)
 
     def post(self, request, *args, **kwargs):
-        form = EncomendaForm(request.POST)
-        item = ItemForm(request.POST)
+        try:
+            numero_etapa = int(request.POST.get("etapa", "3"))
+        except ValueError:
+            numero_etapa = 3
+        numero_etapa = min(max(numero_etapa, 1), len(self.ETAPAS))
+        form = EncomendaForm(request.POST, initial=dados_iniciais(request))
+        item = ItemForm(request.POST, initial=item_lembrado(request))
+
+        if request.POST.get("acao") == "voltar":
+            return self.render_etapa_com_respostas(max(1, numero_etapa - 1), request.POST)
+
+        if request.POST.get("acao") == "avancar" and numero_etapa < len(self.ETAPAS):
+            etapa = self.ETAPAS[numero_etapa - 1]
+            campos_completos = form.fields
+            form.fields = {nome: campos_completos[nome] for nome in etapa["campos_form"]}
+            form_ok = form.is_valid()
+            form.fields = campos_completos
+            if form_ok:
+                return self.render_etapa_com_respostas(numero_etapa + 1, request.POST)
+            return self.render_etapa(numero_etapa, form, item)
+
+        form = EncomendaForm(request.POST, initial=dados_iniciais(request))
+        item = ItemForm(request.POST, initial=item_lembrado(request))
         form_ok = form.is_valid()  # os dois rodam sempre, para mostrar todos os erros de uma vez
         item_ok = item.is_valid()
         if form_ok and item_ok and data_aceita(form, item):
@@ -73,7 +113,44 @@ class EncomendaView(TemplateView):
             lembrar_item(request, resposta, item.cleaned_data)
             return resposta
         messages.error(request, "A encomenda não foi enviada. Confira os campos marcados.")
-        return self.render_to_response({"form": form, "item": item})
+        if any(campo in form.errors for campo in ("nome", "telefone")):
+            numero_etapa = 1
+        elif any(campo in form.errors for campo in ("data_entrega", "forma", "zona", "endereco")):
+            numero_etapa = 2
+        else:
+            numero_etapa = 3
+        return self.render_etapa(numero_etapa, form, item)
+
+    def render_etapa_com_respostas(self, numero, respostas):
+        valores = respostas.dict()
+        valores["sem_lactose"] = EncomendaForm.base_fields["sem_lactose"].to_python(
+            respostas.get("sem_lactose")
+        )
+        form = EncomendaForm(initial=valores)
+        item = ItemForm(initial=valores)
+        return self.render_etapa(numero, form, item)
+
+    def render_etapa(self, numero, form, item):
+        etapa = self.ETAPAS[numero - 1]
+        visiveis_form = set(etapa["campos_form"])
+        visiveis_item = set(etapa["campos_item"])
+        campos_ocultos = [
+            form[nome] for nome in form.fields if nome not in visiveis_form
+        ]
+        campos_ocultos.extend(
+            item[nome] for nome in item.fields if nome not in visiveis_item
+        )
+        return self.render_to_response({
+            "form": form,
+            "item": item,
+            "etapa": etapa,
+            "numero_etapa": numero,
+            "total_etapas": len(self.ETAPAS),
+            "campos_form": [form[nome] for nome in etapa["campos_form"]],
+            "campos_item": [item[nome] for nome in etapa["campos_item"]],
+            "campos_ocultos": campos_ocultos,
+            "etapas": self.ETAPAS,
+        })
 
 
 class CarrinhoView(TemplateView):
@@ -109,20 +186,24 @@ class CarrinhoView(TemplateView):
 
 
 class CarrinhoAdicionarView(View):
-    """Botão Adicionar ao carrinho do cardápio. Só POST (GET dá 405). Bolo de festa vai para a encomenda."""
+    """Adiciona um produto disponível ao carrinho; bolo de festa exige tamanho. Só POST."""
 
     http_method_names = ["post"]
 
     def post(self, request, id, *args, **kwargs):
         produto = get_object_or_404(Produto, id=id, disponivel=True)
-        if not cabe_no_carrinho(produto):
-            messages.info(request, f"{produto.nome} precisa do tamanho: faça a encomenda por aqui.")
-            return redirect("encomenda")
-        form = AdicionarAoCarrinhoForm(request.POST)
+        form = AdicionarAoCarrinhoForm(request.POST, produto=produto)
         if not form.is_valid():
-            messages.error(request, "Quantidade inválida: use um número a partir de 1.")
+            if "kg" in form.errors and "quantidade" in form.errors:
+                messages.error(request, "Confira a quantidade e escolha o tamanho do bolo de festa.")
+            elif "kg" in form.errors:
+                messages.error(request, "Escolha o tamanho do bolo de festa antes de adicionar ao carrinho.")
+            elif "quantidade" in form.errors:
+                messages.error(request, "Quantidade inválida: use um número a partir de 1.")
+            else:
+                messages.error(request, "Confira os dados do produto.")
             return redirect("cardapio")
-        Carrinho(request).somar(produto, form.cleaned_data["quantidade"])
+        Carrinho(request).somar(produto, form.cleaned_data["quantidade"], form.cleaned_data["kg"])
         messages.success(request, f"{produto.nome} entrou no carrinho.")
         return redirect("carrinho")
 

@@ -33,6 +33,19 @@ class CardapioTest(TestCase):
         self.assertEqual([p.nome for p in resposta.context["produtos"]], ["Brigadeiro de pote"])
         self.assertEqual(resposta.context["categoria"], Categoria.POTE)
 
+    def test_produtos_sem_foto_usam_a_imagem_fixa_da_categoria(self):
+        resposta = self.client.get(reverse("cardapio"))
+        self.assertContains(resposta, "img/bolodepote.png")
+        self.assertContains(resposta, "img/bolo.png")
+
+    def test_produtos_tem_botao_e_bolo_de_festa_pede_tamanho(self):
+        resposta = self.client.get(reverse("cardapio"))
+        festa = Produto.objects.get(categoria=Categoria.FESTA)
+        self.assertContains(resposta, f'action="{reverse("carrinho_adicionar", args=[festa.id])}"')
+        self.assertContains(resposta, 'name="kg"')
+        self.assertContains(resposta, "Escolha o tamanho")
+        self.assertContains(resposta, "Adicionar ao carrinho")
+
     def test_json_traz_todos_os_produtos(self):
         dados = self.client.get(reverse("api_todos_produtos")).json()
         self.assertEqual(dados["qtd_produtos"], 3)

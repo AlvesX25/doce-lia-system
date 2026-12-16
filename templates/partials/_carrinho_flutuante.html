@@ -5,9 +5,12 @@
 {% if request.resolver_match.url_name != "carrinho" %}
 <button type="button" class="btn-flutuante" popovertarget="carrinho-modal"
         aria-label="Abrir o carrinho ({{ carrinho_quantidade }} {% if carrinho_quantidade == 1 %}item{% else %}itens{% endif %})">
-  <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/>
-  </svg>
+  <span class="btn-flutuante__icone">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+      <path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/>
+    </svg>
+  </span>
   {% if carrinho_quantidade %}<span class="contador" aria-hidden="true">{{ carrinho_quantidade }}</span>{% endif %}
 </button>
 
@@ -21,7 +24,7 @@
       {% for item in carrinho_itens %}
         <li>
           <span><strong>{{ item.produto.nome }}</strong><br>
-            <small class="suave">{{ item.quantidade }} × {{ item.produto.preco_formatado }}</small></span>
+            <small class="suave">{{ item.quantidade }} × {% if item.kg %}{{ item.kg|floatformat:"-1" }} kg × {% endif %}{{ item.produto.preco_formatado }}{% if item.kg %}/kg{% endif %}</small></span>
           <span>R$ {{ item.subtotal|floatformat:2 }}</span>
         </li>
       {% endfor %}
