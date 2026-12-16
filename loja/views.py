@@ -19,6 +19,7 @@ from .cookies import (COOKIE_AVISO, VALIDADE_AVISO, apagar_preferencias, encomen
                       lembrar_encomenda, lembrar_item)
 from .forms import AdicionarAoCarrinhoForm, DiaDoPainelForm, EncomendaForm, ItemForm
 from .models import Encomenda, ItemEncomenda
+from .relatorios import resumo_painel
 from .regras import total_do_dia
 
 
@@ -259,6 +260,7 @@ class PainelView(SoEquipeMixin, ListView):
         contexto["dia"] = self.dia
         contexto["form"] = DiaDoPainelForm(initial={"data": self.dia})
         contexto["total_do_dia"] = total_do_dia(self.object_list)  # RF10
+        contexto.update(resumo_painel(self.request.GET.get("periodo", 30)))
         return contexto
 
 

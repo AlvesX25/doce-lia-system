@@ -112,7 +112,7 @@ As encomendas e os produtos voltam; o superusuário é criado de novo. O `db.sql
 | `/contas/login/` | Entrar | contas | Login do cliente e da equipe (`EntrarView`); sem `?next=`, a equipe vai para o painel e o cliente para o início |
 | `/contas/minha-conta/` | Minha conta | contas | Pedidos em andamento, totais, avisos baseados no status atual e histórico; somente pedidos da conta autenticada |
 | `/contas/logout/` | (sem página) | contas | Só POST: sai da conta (o carrinho sai junto) |
-| `/painel/` | Painel | loja | Área da Dona Lia, só equipe (`is_staff`): encomendas do dia (`?data=2030-03-10`, ou hoje), total do dia sem as canceladas e botões de status pela RN09 |
+| `/painel/` | Painel | loja | Área da Dona Lia, só equipe (`is_staff`): pedidos mais solicitados hoje, histórico estimado de faturamento e entregas por região (filtro de 7, 30 ou 90 dias), além das encomendas do dia (`?data=2030-03-10`) e botões de status pela RN09 |
 | `/painel/<id>/status/` | (sem página) | loja | Só POST: muda o status para o próximo ou cancelada (`PainelStatusView`) |
 | `/design-system/` | Design System | loja | Cores, fontes, botões, cartões, formulário e tabela |
 | `/admin/` | Admin | Django | Cadastro de produtos (com foto) e das encomendas |
@@ -165,6 +165,7 @@ doce-lia-sistema/
 │   ├── models.py          ← Encomenda e ItemEncomenda
 │   ├── choices.py         ← forma, zona, taxa, status e tamanho do bolo
 │   ├── regras.py · conferir.py  ← as regras de negócio
+│   ├── relatorios.py            ← estatísticas com dados das encomendas para o painel
 │   ├── acesso.py          ← quem pode ver uma encomenda
 │   ├── forms.py · formatos.py   ← formulários e a conferência do telefone
 │   ├── carrinho.py · context_processors.py  ← carrinho na sessão e o carrinho em toda página

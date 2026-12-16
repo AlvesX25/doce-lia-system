@@ -8,6 +8,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.messages import get_messages
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from cardapio.choices import Categoria
 from cardapio.models import Produto
@@ -565,9 +566,55 @@ class PainelTest(TestCase):
         for _ in range(3):
             self.encomenda()
         self.client.force_login(self.dona)
-        # sessão, usuário, encomendas, itens e produtos: o número não cresce com a quantidade de encomendas
-        with self.assertNumQueries(5):
+        # A lista e o dashboard usam um número fixo de consultas, sem crescimento por encomenda.
+        with self.assertNumQueries(11):
             self.painel()
+
+    def test_dashboard_mostra_produto_faturamento_e_regioes_no_periodo(self):
+        hoje = timezone.now()
+        brownie = Produto.objects.create(nome="Brownie de teste", categoria=Categoria.POTE, preco=Decimal("5.00"))
+
+        def criar(produto, quantidade, zona, status=StatusEncomenda.RECEBIDA, criada_em=None):
+            encomenda = Encomenda.objects.create(
+                nome="Cliente Teste",
+                telefone="(00) 00000-0000",
+                data_entrega=self.dia,
+                forma=Forma.ENTREGA,
+                zona=zona,
+                status=status,
+            )
+            encomenda.itens.create(produto=produto, quantidade=quantidade)
+            if criada_em:
+                Encomenda.objects.filter(pk=encomenda.pk).update(criada_em=criada_em)
+
+        criar(self.pote, 4, Zona.ZONA_1)
+        criar(brownie, 2, Zona.ZONA_2)
+        criar(self.pote, 50, Zona.ZONA_1, StatusEncomenda.CANCELADA)
+        criar(brownie, 20, Zona.ZONA_3, criada_em=hoje - timedelta(days=40))
+        self.client.force_login(self.dona)
+
+        resposta = self.client.get(reverse("painel"), {
+            "data": self.dia.isoformat(),
+            "periodo": "7",
+        })
+
+        self.assertEqual(resposta.context["periodo"], 7)
+        self.assertEqual(resposta.context["pedidos_hoje"], 3)
+        self.assertEqual(resposta.context["produto_mais_pedido"]["produto__nome"], self.pote.nome)
+        self.assertEqual(resposta.context["produto_mais_pedido"]["quantidade"], 4)
+        self.assertEqual(resposta.context["total_periodo"], Decimal("72.00"))
+        self.assertEqual(resposta.context["total_entregas"], 2)
+        self.assertEqual([regiao["quantidade"] for regiao in resposta.context["regioes"]], [1, 1, 0])
+        self.assertEqual(len(resposta.context["historico_faturamento"]), 7)
+        self.assertContains(resposta, "Pedidos feitos hoje")
+        self.assertContains(resposta, "pagamentos não são registrados pelo sistema.")
+        self.assertContains(resposta, "Encomendas por data de entrega")
+
+    def test_dashboard_nao_fica_na_pagina_inicial_do_admin(self):
+        self.client.force_login(self.dona)
+        resposta = self.client.get("/admin/")
+        self.assertEqual(resposta.status_code, 200)
+        self.assertNotContains(resposta, "Resumo dos pedidos")
 
     def test_mudar_para_o_proximo_status_grava_e_volta_ao_dia(self):
         encomenda = self.encomenda()

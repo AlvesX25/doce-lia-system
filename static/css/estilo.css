@@ -37,3 +37,39 @@
 .cartao__carrinho select { max-width: 9em; padding: var(--esp-2); border: 2px solid var(--cor-borda); border-radius: calc(var(--raio) - 4px);
   font: inherit; background: var(--cor-superficie); color: var(--cor-texto); }
 .carrinho__esvaziar { margin-bottom: var(--esp-6); }
+
+/* dashboard da página Painel */
+.painel-admin { margin-bottom: var(--esp-8); }
+.painel-admin__topo { display: flex; justify-content: space-between; align-items: end; gap: var(--esp-4); margin-bottom: var(--esp-6); }
+.painel-admin__topo h1 { margin-bottom: var(--esp-1); }
+.painel-admin__topo p, .painel-admin__secao p { color: var(--cor-texto-suave); }
+.painel-admin__filtro { display: flex; align-items: end; gap: var(--esp-2); }
+.painel-admin__filtro label { font-weight: 700; }
+.painel-admin__filtro select { min-width: 140px; padding: var(--esp-2); }
+.painel-admin__filtro button { padding: var(--esp-2) var(--esp-4); border: 0; border-radius: var(--raio-pilula); background: var(--cor-principal); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.painel-admin__filtro button:hover { background: var(--cor-principal-escura); }
+.painel-admin__indicadores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-4); margin-bottom: var(--esp-6); }
+.painel-admin__cartao, .painel-admin__secao { padding: var(--esp-4); border: 1px solid var(--cor-borda); border-radius: var(--raio); background: var(--cor-superficie); box-shadow: var(--sombra); }
+.painel-admin__cartao { display: flex; flex-direction: column; gap: var(--esp-2); }
+.painel-admin__cartao > span { color: var(--cor-texto-suave); }
+.painel-admin__cartao strong { color: var(--cor-principal); font-size: var(--titulo-m); overflow-wrap: anywhere; }
+.painel-admin__cartao small, .painel-admin__nota { color: var(--cor-texto-suave); }
+.painel-admin__secoes { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--esp-4); }
+.painel-admin__secao h2 { margin-top: 0; }
+.painel-admin__grafico { display: flex; align-items: end; gap: var(--esp-1); min-height: calc(var(--esp-12) * 4); overflow-x: auto; padding: var(--esp-4) 0 0; border-bottom: 1px solid var(--cor-borda); }
+.painel-admin__coluna { display: flex; flex: 1 0 calc(var(--esp-8) + var(--esp-1)); flex-direction: column; justify-content: end; align-items: center; gap: var(--esp-1); height: calc(var(--esp-12) * 3); }
+.painel-admin__barra { display: block; width: min(100%, var(--esp-6)); min-height: var(--esp-1); border-radius: var(--raio) var(--raio) 0 0; background: var(--cor-principal); }
+.painel-admin__coluna small { color: var(--cor-texto-suave); font-size: var(--texto-p); white-space: nowrap; }
+.painel-admin__regioes { display: grid; gap: var(--esp-4); margin: var(--esp-4) 0 0; padding: 0; list-style: none; }
+.painel-admin__regioes li > div { display: flex; justify-content: space-between; gap: var(--esp-2); margin-bottom: var(--esp-1); }
+.painel-admin__trilho { display: block; height: var(--esp-2); overflow: hidden; border-radius: var(--raio-pilula); background: var(--cor-fundo); }
+.painel-admin__trilho > span { display: block; height: 100%; border-radius: inherit; background: var(--cor-destaque); }
+
+@media (max-width: 900px) {
+  .painel-admin__secoes { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .painel-admin__topo { align-items: stretch; flex-direction: column; }
+  .painel-admin__filtro { align-items: stretch; flex-direction: column; }
+  .painel-admin__indicadores { grid-template-columns: 1fr; }
+}

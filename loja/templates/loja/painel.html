@@ -6,12 +6,89 @@
 {% block conteudo %}
 <section class="secao">
   <div class="container">
-    <h1>Encomendas do dia</h1>
-    <p class="suave">Olá, {{ user.first_name|default:user.username }}. Só a equipe da Doce Lia vê esta página. A encomenda que chegou primeiro aparece primeiro.</p>
+    <h1>Painel da Doce Lia</h1>
+    <p class="suave">Olá, {{ user.first_name|default:user.username }}. Só a equipe da Doce Lia vê esta página.</p>
 
+    <section class="painel-admin">
+      <header class="painel-admin__topo">
+        <div>
+          <h2>Resumo dos pedidos</h2>
+          <p>Encomendas feitas hoje e entregas solicitadas por região.</p>
+        </div>
+        <form method="get" class="painel-admin__filtro">
+          <input type="hidden" name="data" value="{{ dia|date:'Y-m-d' }}">
+          <label for="periodo">Período do histórico</label>
+          <select name="periodo" id="periodo">
+            {% for opcao in opcoes_periodo %}
+              <option value="{{ opcao }}" {% if periodo == opcao %}selected{% endif %}>Últimos {{ opcao }} dias</option>
+            {% endfor %}
+          </select>
+          <button type="submit">Atualizar</button>
+        </form>
+      </header>
+
+      <div class="painel-admin__indicadores">
+        <article class="painel-admin__cartao">
+          <span>Pedidos feitos hoje</span>
+          <strong>{{ pedidos_hoje }}</strong>
+          <small>{{ hoje|date:"d/m/Y" }}</small>
+        </article>
+        <article class="painel-admin__cartao">
+          <span>Mais pedido hoje</span>
+          {% if produto_mais_pedido %}
+            <strong>{{ produto_mais_pedido.produto__nome }}</strong>
+            <small>{{ produto_mais_pedido.quantidade }} unidade(s) pedida(s)</small>
+          {% else %}
+            <strong>—</strong>
+            <small>Nenhum pedido hoje</small>
+          {% endif %}
+        </article>
+        <article class="painel-admin__cartao">
+          <span>Faturamento estimado</span>
+          <strong>R$ {{ total_periodo|floatformat:2 }}</strong>
+          <small>Últimos {{ periodo }} dias, sem cancelados</small>
+        </article>
+      </div>
+
+      <div class="painel-admin__secoes">
+        <section class="painel-admin__secao">
+          <h2>Histórico de faturamento</h2>
+          <p class="painel-admin__nota">Estimativa com os valores atuais dos produtos; pagamentos não são registrados pelo sistema.</p>
+          <div class="painel-admin__grafico" role="img" aria-label="Faturamento estimado por dia nos últimos {{ periodo }} dias">
+            {% for dia_historico in historico_faturamento %}
+              <div class="painel-admin__coluna" title="{{ dia_historico.data|date:'d/m/Y' }}: R$ {{ dia_historico.total|floatformat:2 }}">
+                <span class="painel-admin__barra" style="height: {{ dia_historico.altura }}%"></span>
+                <small>{{ dia_historico.data|date:"d/m" }}</small>
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section class="painel-admin__secao">
+          <h2>Entregas por região</h2>
+          <p class="painel-admin__nota">Pedidos para entrega nos últimos {{ periodo }} dias.</p>
+          {% if total_entregas %}
+            <ul class="painel-admin__regioes">
+              {% for regiao in regioes %}
+                <li>
+                  <div><span>{{ regiao.nome }}</span><strong>{{ regiao.quantidade }} pedido(s)</strong></div>
+                  <span class="painel-admin__trilho"><span style="width: {{ regiao.percentual }}%"></span></span>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p>Nenhuma entrega nesse período.</p>
+          {% endif %}
+        </section>
+      </div>
+    </section>
+
+    <h2>Encomendas por data de entrega</h2>
+    <p class="suave">A encomenda que chegou primeiro aparece primeiro.</p>
     <form method="get" class="filtros" aria-label="Escolher o dia">
       <label for="{{ form.data.id_for_label }}" class="suave">Data de entrega</label>
       {{ form.data }}
+      <input type="hidden" name="periodo" value="{{ periodo }}">
       <button type="submit" class="btn btn--secundario">Ver o dia</button>
     </form>
 
