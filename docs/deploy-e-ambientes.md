@@ -1,4 +1,4 @@
-Estado: vigente · Atualizado: 2026-12-14 · Verificado contra: ef29362 (com as mudanças de produção ainda fora do commit)
+Estado: vigente · Atualizado: 2026-12-18
 
 # Deploy e ambientes — Doce Lia
 
@@ -9,11 +9,11 @@ O mesmo código roda em dois lugares. O que muda entre eles vem só das **variá
 | | Desenvolvimento (computador) | Produção (Azure App Service, Linux) |
 |---|---|---|
 | Servidor | `python manage.py runserver` | `gunicorn` (o App Service acha o `config/wsgi.py` sozinho) |
-| Banco | SQLite (`db.sqlite3`), com `DJANGO_DB_HOST` vazio | Azure Database for PostgreSQL (Flexible Server), com `DJANGO_DB_*` preenchidas |
+| Banco | SQLite (`db.sqlite3`), sem `DBHOST` nem `DJANGO_DB_HOST` | Azure Database for PostgreSQL (Flexible Server), com `DBHOST`, `DBNAME`, `DBUSER` e `DBPASS` |
 | Static (CSS, JS, imagens do site) | `runserver` | WhiteNoise, depois do `collectstatic` (pasta `staticfiles/`) |
 | Fotos dos produtos (`media/`) | pasta `media/` do projeto | `/home/media` (`DJANGO_MEDIA_ROOT`): a pasta `/home` sobrevive a um deploy novo |
 | HTTPS | não há | certificado do `*.azurewebsites.net`, com `DJANGO_HTTPS=True` |
-| `DEBUG` | `True` | `False` |
+| `DEBUG` | `True` por padrão; deixe `DJANGO_DEBUG=True` | `DJANGO_DEBUG=False` |
 
 ## Variáveis de ambiente
 
@@ -26,12 +26,14 @@ Modelo comentado: `.env.example`. Todas são lidas em `config/settings.py`.
 | `DJANGO_ALLOWED_HOSTS` | domínios que o site aceita | vazio (o `WEBSITE_HOSTNAME` entra sozinho) ou domínio próprio |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | origens `https://` aceitas no POST dos formulários | vazio (o `https://` + `WEBSITE_HOSTNAME` entra sozinho) |
 | `WEBSITE_HOSTNAME` | criada **pelo Azure**, com o endereço do site | não preencher |
-| `DJANGO_HTTPS` | liga redirecionamento para HTTPS, cookies seguros e HSTS (1 hora) | `True` |
-| `DJANGO_DB_HOST` | vazio = SQLite; preenchido = PostgreSQL | `<servidor>.postgres.database.azure.com` |
-| `DJANGO_DB_PORT` / `DJANGO_DB_NAME` | porta e nome do banco | `5432` / `doce_lia` |
-| `DJANGO_DB_USER` / `DJANGO_DB_PASSWORD` | usuário e senha do banco | os do servidor criado no Azure |
-| `DJANGO_DB_SSLMODE` | criptografia da conexão com o banco | `require` (o Azure exige) |
+| `DJANGO_HTTPS` | liga redirecionamento para HTTPS e HSTS (1 hora) | `True` |
+| `DBHOST` | vazio = SQLite; preenchido = PostgreSQL | `<servidor>.postgres.database.azure.com` |
+| `DBNAME` / `DBUSER` / `DBPASS` | nome do banco, usuário e senha | os dados do servidor criado no Azure |
+| `DBPORT` / `DBSSLMODE` | porta e criptografia da conexão | opcionais; `5432` e `require` são os padrões |
+| `DJANGO_DB_*` | nomes antigos ainda aceitos para compatibilidade com `.env` existentes | não cadastrar na Azure se usar as variáveis acima |
 | `DJANGO_MEDIA_ROOT` | pasta das fotos enviadas | `/home/media` |
+
+`SESSION_COOKIE_SECURE` e `CSRF_COOKIE_SECURE` seguem `not DEBUG`: deixe `DEBUG=True` no computador e `False` na Azure.
 
 ## Peças de produção no código
 
@@ -61,5 +63,6 @@ Testado em 2026-12-14: 94 testes OK no SQLite e no PostgreSQL 17 (Docker), com D
 
 - **Trocar SQLite por PostgreSQL não leva os dados.** O banco novo começa vazio: `migrate`, `createsuperuser` e os produtos de novo pelo admin (ou `dumpdata`/`loaddata`, só com dados fictícios).
 - **`DJANGO_HTTPS=True` no computador** manda o `runserver` para `https://`, que ele não tem. Localmente, deixe `False`.
+- **`DJANGO_DEBUG=False` no computador** marca os cookies como seguros; use `True` no desenvolvimento local sem HTTPS.
 - **Plano gratuito tem prazo.** O crédito do teste do Azure acaba; desligar ou excluir o grupo de recursos no fim evita cobrança.
 - **`gunicorn` não roda no Windows.** Ele só é usado no Azure (Linux); no computador continua o `runserver`.

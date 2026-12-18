@@ -33,7 +33,7 @@ if not SECRET_KEY:
         "Falta DJANGO_SECRET_KEY. Copie o .env.example para .env e gere a chave."
     )
 
-DEBUG = os.environ.get("DJANGO_DEBUG", "False") == "True"
+DEBUG = os.environ.get("DJANGO_DEBUG", "True") == "True"
 
 
 def lista_do_ambiente(nome):
@@ -42,7 +42,10 @@ def lista_do_ambiente(nome):
 
 
 # Endereços (domínios) que este site aceita responder
-ALLOWED_HOSTS = lista_do_ambiente("DJANGO_ALLOWED_HOSTS")
+ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
+ALLOWED_HOSTS.extend(
+    host for host in lista_do_ambiente("DJANGO_ALLOWED_HOSTS") if host not in ALLOWED_HOSTS
+)
 
 # Endereços completos (com https://) de onde um formulário pode ser enviado.
 # Sem isso, o Django recusa o POST que chega por HTTPS de um domínio novo (erro 403 de CSRF).
@@ -51,8 +54,11 @@ CSRF_TRUSTED_ORIGINS = lista_do_ambiente("DJANGO_CSRF_TRUSTED_ORIGINS")
 # O Azure App Service preenche WEBSITE_HOSTNAME sozinho com o endereço do site (ex.: doce-lia.azurewebsites.net)
 NOME_DO_SITE_NO_AZURE = os.environ.get("WEBSITE_HOSTNAME")
 if NOME_DO_SITE_NO_AZURE:
-    ALLOWED_HOSTS.append(NOME_DO_SITE_NO_AZURE)
-    CSRF_TRUSTED_ORIGINS.append(f"https://{NOME_DO_SITE_NO_AZURE}")
+    if NOME_DO_SITE_NO_AZURE not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(NOME_DO_SITE_NO_AZURE)
+    ORIGEM_DO_SITE_NO_AZURE = f"https://{NOME_DO_SITE_NO_AZURE}"
+    if ORIGEM_DO_SITE_NO_AZURE not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(ORIGEM_DO_SITE_NO_AZURE)
 
 
 # HTTPS (cadeado no navegador). Ligado só onde o site tem certificado, como no Azure.
@@ -64,8 +70,8 @@ USAR_HTTPS = os.environ.get("DJANGO_HTTPS", "False") == "True"
 # cadeado e redirecionaria para HTTPS sem parar.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = USAR_HTTPS  # quem chega por http:// é mandado para https://
-SESSION_COOKIE_SECURE = USAR_HTTPS  # o cookie do login só viaja com cadeado
-CSRF_COOKIE_SECURE = USAR_HTTPS  # o cookie de proteção dos formulários também
+SESSION_COOKIE_SECURE = not DEBUG  # cookies seguros em produção, como no roteiro da Azure
+CSRF_COOKIE_SECURE = not DEBUG
 # HSTS: o navegador decora que este site só abre com HTTPS. 1 hora basta para um site de teste;
 # sem preload, porque o endereço *.azurewebsites.net é temporário.
 SECURE_HSTS_SECONDS = 3600 if USAR_HTTPS else 0
@@ -126,19 +132,25 @@ WSGI_APPLICATION = "config.wsgi.application"
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
-# Sem DJANGO_DB_HOST: SQLite, o arquivo db.sqlite3 (computador de quem programa).
-# Com DJANGO_DB_HOST: PostgreSQL, um servidor de banco separado (Azure ou local).
-if os.environ.get("DJANGO_DB_HOST"):
+# DBHOST é o nome usado no roteiro da Azure; DJANGO_DB_* continua aceito para o .env atual.
+HOST_DO_BANCO = os.environ.get("DBHOST") or os.environ.get("DJANGO_DB_HOST")
+if HOST_DO_BANCO:
+    MODO_SSL_DO_BANCO = os.environ.get("DBSSLMODE")
+    if not MODO_SSL_DO_BANCO:
+        MODO_SSL_DO_BANCO = (
+            "require"
+            if os.environ.get("DBHOST")
+            else os.environ.get("DJANGO_DB_SSLMODE") or "prefer"
+        )
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
-            "HOST": os.environ["DJANGO_DB_HOST"],  # endereço do servidor do banco
-            "PORT": os.environ.get("DJANGO_DB_PORT") or "5432",  # porta padrão do PostgreSQL
-            "NAME": os.environ.get("DJANGO_DB_NAME") or "doce_lia",  # nome do banco dentro do servidor
-            "USER": os.environ.get("DJANGO_DB_USER", ""),
-            "PASSWORD": os.environ.get("DJANGO_DB_PASSWORD", ""),
-            # O PostgreSQL do Azure só aceita conexão criptografada: no Azure, DJANGO_DB_SSLMODE=require
-            "OPTIONS": {"sslmode": os.environ.get("DJANGO_DB_SSLMODE") or "prefer"},
+            "HOST": HOST_DO_BANCO,
+            "PORT": os.environ.get("DBPORT") or os.environ.get("DJANGO_DB_PORT") or "5432",
+            "NAME": os.environ.get("DBNAME") or os.environ.get("DJANGO_DB_NAME") or "doce_lia",
+            "USER": os.environ.get("DBUSER") or os.environ.get("DJANGO_DB_USER", ""),
+            "PASSWORD": os.environ.get("DBPASS") or os.environ.get("DJANGO_DB_PASSWORD", ""),
+            "OPTIONS": {"sslmode": MODO_SSL_DO_BANCO},
         }
     }
 else:
